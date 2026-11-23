@@ -15,7 +15,10 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.ProjectileImpactEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.ShieldBlockEvent;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.event.entity.player.CriticalHitEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
@@ -67,6 +70,24 @@ public final class CustomObjectiveHooks {
     @SubscribeEvent
     public static void onShieldBlock(ShieldBlockEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && event.getDamageSource().getEntity() instanceof Enemy) {
+            QuestApi.fire(player, "shield_block", 1);
+        }
+    }
+
+    // Shield Expansion blocks by cancelling the attack (or the arrow) itself, so ShieldBlockEvent never fires.
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    public static void onAttackCancelled(LivingAttackEvent event) {
+        if (event.isCanceled() && event.getEntity() instanceof ServerPlayer player && player.isBlocking()
+                && event.getSource().getEntity() instanceof Enemy) {
+            QuestApi.fire(player, "shield_block", 1);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    public static void onArrowCancelled(ProjectileImpactEvent event) {
+        if (event.isCanceled() && event.getRayTraceResult() instanceof EntityHitResult hit
+                && hit.getEntity() instanceof ServerPlayer player && player.isBlocking()
+                && event.getProjectile().getOwner() instanceof Enemy) {
             QuestApi.fire(player, "shield_block", 1);
         }
     }

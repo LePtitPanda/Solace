@@ -175,9 +175,10 @@ public final class DialogueManager {
                 break;
             }
         }
-        // {"selector": "@s"} in a line is the player's name.
+        // {"selector": "@s"} in a line is the player's name. Selectors need permission 2, which non-op players lack.
         try {
-            text = net.minecraft.network.chat.ComponentUtils.updateForEntity(player.createCommandSourceStack(), text, player, 0);
+            text = net.minecraft.network.chat.ComponentUtils.updateForEntity(
+                    player.createCommandSourceStack().withPermission(2), text, player, 0);
         } catch (com.mojang.brigadier.exceptions.CommandSyntaxException ignored) {
             // keep the line as written
         }
