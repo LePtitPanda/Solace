@@ -26,6 +26,23 @@ final class XaeroMarkerCompat {
     private XaeroMarkerCompat() {
     }
 
+    /**
+     * Where the shown minimap is, in GUI units: {gap between its right edge and the window's, its bottom},
+     * or null when no minimap is shown. Xaero sizes the map on its own scale, not the GUI scale.
+     */
+    static int[] minimapAnchor(int screenWidth, int screenHeight) {
+        MinimapSession session = BuiltInHudModules.MINIMAP.getCurrentSession();
+        if (session == null || !session.isActive() || session.getConfiguredWidth() <= 0) {
+            return null;
+        }
+        double guiScale = Minecraft.getInstance().getWindow().getGuiScale();
+        int size = session.getWidth(guiScale);
+        // The module's box is the map plus a 9-unit border on each side (Xaero: map size / 2 + 18).
+        int border = Math.round(size * 9f / session.getConfiguredWidth());
+        int right = screenWidth - session.getEffectiveX(screenWidth, guiScale) - size + border;
+        return new int[] {right, session.getEffectiveY(screenHeight, guiScale) + size};
+    }
+
     static void update(List<MarkerView> markers) {
         MinimapSession session = BuiltInHudModules.MINIMAP.getCurrentSession();
         MinimapWorld world = session == null ? null : session.getWorldManager().getCurrentWorld();

@@ -42,17 +42,22 @@ public final class DimensionLoadingScreenRenderer {
         Minecraft minecraft = Minecraft.getInstance();
         Font font = minecraft.font;
         Session session = session(screen, config);
-        int width = screen.width;
-        int height = screen.height;
+        float scale = com.solace.client.gui.FixedGuiScale.factor();
+        int width = (int) Math.ceil(screen.width / scale);
+        int height = (int) Math.ceil(screen.height / scale);
         int margin = Mth.clamp(width / 28, 18, 40);
 
-        renderBackground(screen, graphics, config, width, height);
-        graphics.fill(0, 0, width, height, config.backgroundTint());
+        // The backdrop fills the real screen; only what sits on it follows the fixed layout scale.
+        renderBackground(screen, graphics, config, screen.width, screen.height);
+        graphics.fill(0, 0, screen.width, screen.height, config.backgroundTint());
+        graphics.pose().pushPose();
+        graphics.pose().scale(scale, scale, 1.0F);
         renderIdentity(graphics, minecraft, font, config, width, margin, Mth.clamp(height / 18, 28, 40));
         renderProgress(graphics, font, config, width, height, margin, progress, status);
         renderDimensionCopy(graphics, font, config, width, height, margin);
         renderTip(graphics, font, config, session.tip(), width, height, margin);
         renderCornerAnimation(graphics, config, session.startedAt(), width, height, margin);
+        graphics.pose().popPose();
         return true;
     }
 

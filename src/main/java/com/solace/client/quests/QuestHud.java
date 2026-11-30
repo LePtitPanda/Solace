@@ -40,8 +40,10 @@ public final class QuestHud {
             return;
         }
         Font font = minecraft.font;
-        int x = x(config, screenWidth);
-        int y = y(config, screenHeight);
+        // With Xaero's minimap shown, the tracker sits right under it, its right edge in line with the map's.
+        int[] map = ClientQuests.minimapAnchor(screenWidth, screenHeight);
+        int x = map != null ? screenWidth - map[0] - WIDTH : x(config, screenWidth);
+        int y = map != null ? map[1] + 4 : y(config, screenHeight);
         String dimension = minecraft.player.level().dimension().location().toString();
         for (QuestView quest : ClientQuests.QUESTS.values()) {
             if (!quest.tracked() || quest.status() != QuestView.ACTIVE) {

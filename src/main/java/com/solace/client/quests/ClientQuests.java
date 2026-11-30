@@ -71,6 +71,18 @@ public final class ClientQuests {
         }
     }
 
+    /** See {@link XaeroMarkerCompat#minimapAnchor}; null without a shown Xaero minimap. */
+    static int[] minimapAnchor(int screenWidth, int screenHeight) {
+        if (xaeroBroken || !ModList.get().isLoaded("xaerominimap")) return null;
+        try {
+            return XaeroMarkerCompat.minimapAnchor(screenWidth, screenHeight);
+        } catch (RuntimeException | LinkageError exception) {
+            xaeroBroken = true;
+            LOGGER.warn("[Solace Quests] Xaero's Minimap support disabled: this Xaero version is not compatible.", exception);
+            return null;
+        }
+    }
+
     private static boolean fancyBroken;
 
     public static void toast(QuestNetwork.Toast toast) {

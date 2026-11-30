@@ -55,6 +55,8 @@ public class QuestBookScreen extends Screen {
     private static ResourceLocation selected;
     private static double panX, panY, zoom = 1.0;
 
+    /** See {@link com.solace.client.gui.FixedGuiScale}: width, height and mouse positions are in layout units. */
+    private float scale = 1;
     private double scroll;
     private double detailScroll;
     private boolean dragging;
@@ -160,6 +162,9 @@ public class QuestBookScreen extends Screen {
 
     @Override
     protected void init() {
+        scale = com.solace.client.gui.FixedGuiScale.factor();
+        this.width = (int) (this.minecraft.getWindow().getGuiScaledWidth() / scale);
+        this.height = (int) (this.minecraft.getWindow().getGuiScaledHeight() / scale);
         builtFor = signature();
         int x = 8;
         for (Tab value : Tab.values()) {
@@ -231,6 +236,19 @@ public class QuestBookScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        graphics.pose().pushPose();
+        graphics.pose().scale(scale, scale, 1.0F);
+        renderLayout(graphics, (int) (mouseX / scale), (int) (mouseY / scale), partialTick);
+        graphics.pose().popPose();
+    }
+
+    /** Scissor boxes are in GUI units, not the scaled pose's. */
+    private void scissor(GuiGraphics graphics, int x0, int y0, int x1, int y1) {
+        graphics.enableScissor((int) (x0 * scale), (int) (y0 * scale), (int) Math.ceil(x1 * scale),
+                (int) Math.ceil(y1 * scale));
+    }
+
+    private void renderLayout(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         WorldCreationThemeRenderer.renderBackdrop(this, graphics);
         hits.clear();
         itemSlots.clear();
@@ -302,7 +320,7 @@ public class QuestBookScreen extends Screen {
         graphics.fill(left - 2, top + 4, left - 1, bottom - 4, resizing ? LIGHT : SolaceArt.DIM); // sidebar drag edge
         WorldCreationThemeRenderer.renderPanel(graphics, left, top, right - left, bottom - top, 0xB0050505,
                 SolaceArt.Tones.NORMAL, SolaceArt.PANEL_ORNATE);
-        graphics.enableScissor(left + 3, top + 3, right - 3, bottom - 3);
+        scissor(graphics, left + 3, top + 3, right - 3, bottom - 3);
         List<QuestView> quests = new ArrayList<>();
         for (QuestView quest : ClientQuests.QUESTS.values()) {
             if (quest.chapter().equals(chapter)) {
@@ -453,7 +471,7 @@ public class QuestBookScreen extends Screen {
             bottom = slotsTop - 8;
         }
         detailScroll = Mth.clamp(detailScroll, 0, Math.max(0, lines.size() * 11 - (bottom - top - 16)));
-        graphics.enableScissor(left, top + 4, right, bottom);
+        scissor(graphics, left, top + 4, right, bottom);
         draw(graphics, lines, left + 10, top + 10 - (int) detailScroll, top, bottom);
         graphics.disableScissor();
     }
@@ -504,6 +522,8 @@ public class QuestBookScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        mouseX /= scale;
+        mouseY /= scale;
         if (showRecipes(mouseX, mouseY, button == 1)) {
             return true;
         }
@@ -527,6 +547,8 @@ public class QuestBookScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        mouseX /= scale;
+        mouseY /= scale;
         dragging = false;
         if (resizing) {
             resizing = false;
@@ -537,6 +559,10 @@ public class QuestBookScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        mouseX /= scale;
+        mouseY /= scale;
+        dragX /= scale;
+        dragY /= scale;
         if (resizing) {
             QuestClientConfig.get().bookSidebar = Mth.clamp((int) mouseX, MIN_LEFT, MAX_LEFT);
             return true;
@@ -551,6 +577,8 @@ public class QuestBookScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        mouseX /= scale;
+        mouseY /= scale;
         if (tab != Tab.QUESTS) {
             scroll -= delta * 22;
         } else if (detailsOpen() && mouseX >= this.width - RIGHT) {

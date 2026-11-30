@@ -74,21 +74,39 @@ public final class CustomObjectiveHooks {
         }
     }
 
-    // Shield Expansion blocks by cancelling the attack (or the arrow) itself, so ShieldBlockEvent never fires.
+    // Shield Expansion blocks by cancelling the attack (or the arrow) itself, so ShieldBlockEvent never fires,
+    // and it can lower the shield while doing so: whether the player was blocking is read before it runs.
+    private static ServerPlayer blockingWhenHit;
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onAttack(LivingAttackEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.isBlocking()
+                && event.getSource().getEntity() instanceof Enemy) {
+            blockingWhenHit = player;
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onAttackCancelled(LivingAttackEvent event) {
-        if (event.isCanceled() && event.getEntity() instanceof ServerPlayer player && player.isBlocking()
-                && event.getSource().getEntity() instanceof Enemy) {
-            QuestApi.fire(player, "shield_block", 1);
+        if (event.getEntity() == blockingWhenHit) {
+            blockingWhenHit = null;
+            if (event.isCanceled()) QuestApi.fire((ServerPlayer) event.getEntity(), "shield_block", 1);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onArrow(ProjectileImpactEvent event) {
+        if (event.getRayTraceResult() instanceof EntityHitResult hit && hit.getEntity() instanceof ServerPlayer player
+                && player.isBlocking() && event.getProjectile().getOwner() instanceof Enemy) {
+            blockingWhenHit = player;
         }
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onArrowCancelled(ProjectileImpactEvent event) {
-        if (event.isCanceled() && event.getRayTraceResult() instanceof EntityHitResult hit
-                && hit.getEntity() instanceof ServerPlayer player && player.isBlocking()
-                && event.getProjectile().getOwner() instanceof Enemy) {
-            QuestApi.fire(player, "shield_block", 1);
+        if (event.getRayTraceResult() instanceof EntityHitResult hit && hit.getEntity() == blockingWhenHit) {
+            blockingWhenHit = null;
+            if (event.isCanceled()) QuestApi.fire((ServerPlayer) hit.getEntity(), "shield_block", 1);
         }
     }
 

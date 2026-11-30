@@ -13,6 +13,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.AbstractGolem;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -87,8 +88,27 @@ public final class VillageDefenders {
         LivingEntity defender = event.getEntity();
         if (event.getNewTarget() instanceof ServerPlayer player && defender.getType().is(DEFENDERS)
                 && faction(QuestContent.current) != null
-                && defender.getLastHurtByMob() != player && !provoked(defender, player) && !hostile(player, defender)) {
+                && !allowed(defender, player)) {
             event.setCanceled(true);
+        }
+    }
+
+    private static boolean allowed(LivingEntity defender, ServerPlayer player) {
+        return provoked(defender, player) || hostile(player, defender);
+    }
+
+    /**
+     * Golems also pick targets through paths that skip the target event (anger kept in the save, Guard Villagers'
+     * goals), which let one hit through: a defender's hit on a player it has no reason to attack is dropped.
+     */
+    @SubscribeEvent
+    public static void onAttack(LivingAttackEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getSource().getEntity() instanceof Mob defender
+                && defender.getType().is(DEFENDERS) && faction(QuestContent.current) != null
+                && !allowed(defender, player)) {
+            event.setCanceled(true);
+            defender.setTarget(null);
+            if (defender instanceof net.minecraft.world.entity.NeutralMob neutral) neutral.stopBeingAngry();
         }
     }
 
@@ -103,7 +123,7 @@ public final class VillageDefenders {
         }
         long until = victim.level().getGameTime() + PROVOKED_TICKS;
         for (Mob defender : victim.level().getEntitiesOfClass(Mob.class, victim.getBoundingBox().inflate(SIGHT_RANGE),
-                mob -> mob != victim && mob.getType().is(DEFENDERS) && mob.hasLineOfSight(victim))) {
+                mob -> mob.getType().is(DEFENDERS) && (mob == victim || mob.hasLineOfSight(victim)))) {
             PROVOKED.put(defender.getUUID(), new Provocation(player.getUUID(), until));
             if (defender.getTarget() == null) {
                 defender.setTarget(player);

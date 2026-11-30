@@ -14,7 +14,7 @@ import org.apache.logging.log4j.Logger;
 /**
  * The player's home village: the nearest village to world spawn, found once at world load and kept in
  * Solace world data. A player joining for the first time is placed on the sleeping bag in the old prison
- * under that village's centre, which also becomes his respawn point.
+ * under that village's centre. Until he sets a spawn of his own (a bed, an anchor), he respawns there too.
  */
 public final class HomeVillage {
     private static final Logger LOGGER = LogManager.getLogger();
@@ -63,7 +63,7 @@ public final class HomeVillage {
         return data(overworld).homeVillage(LOCATOR_VERSION);
     }
 
-    /** First join only: put the player on the prison sleeping bag and make it his respawn point. */
+    /** First join only: put the player on the prison sleeping bag. */
     public static void placeNewPlayer(ServerPlayer player) {
         ServerLevel overworld = player.server.overworld();
         SolaceWorldData data = data(overworld);
@@ -80,8 +80,23 @@ public final class HomeVillage {
         }
         IntroHold.hold(player);
         player.teleportTo(overworld, bag.getX() + 0.5, bag.getY() + 0.6, bag.getZ() + 0.5, player.getYRot(), player.getXRot());
-        player.setRespawnPosition(ServerLevel.OVERWORLD, bag, player.getYRot(), true, false);
         data.setPlaced(player.getUUID());
+    }
+
+    /**
+     * A player who didn't wake at a spawn of his own (none set, or the bed is gone or blocked) wakes on the prison
+     * sleeping bag, not at world spawn (which can be kilometres away). A bag can't simply be his respawn point:
+     * Comforts refuses sleeping bags as spawns.
+     */
+    public static void respawn(ServerPlayer player) {
+        BlockPos own = player.getRespawnPosition();
+        if (own != null && player.level().dimension() == player.getRespawnDimension()
+                && own.closerToCenterThan(player.position(), 4)) return;
+        ServerLevel overworld = player.server.overworld();
+        BlockPos bag = prisonSleepingBag(overworld);
+        if (bag != null) {
+            player.teleportTo(overworld, bag.getX() + 0.5, bag.getY() + 0.6, bag.getZ() + 0.5, player.getYRot(), player.getXRot());
+        }
     }
 
     private static BlockPos prisonSleepingBag(ServerLevel overworld) {
