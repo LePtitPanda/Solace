@@ -12,6 +12,8 @@ import java.nio.file.Path;
 /** Startup-only switches: unknown mod versions and the Radiance profile retain original behavior. */
 public final class ClientPerformancePatches {
     private static final Settings SETTINGS = readSettings();
+    private static final double LIQUID_LOD = enabled("diegesisLiquidLod", SETTINGS.diegesisLiquidLod)
+            ? Math.max(0.0D, SETTINGS.diegesisLiquidLodDistance) : 0.0D;
 
     private ClientPerformancePatches() { }
 
@@ -88,6 +90,31 @@ public final class ClientPerformancePatches {
         return enabled("immediatelyFastHudBatching", SETTINGS.immediatelyFastHudBatching);
     }
 
+    public static boolean diegesisStationCull() {
+        return enabled("diegesisStationCull", SETTINGS.diegesisStationCull) && version("diegesis", "1.0.0-beta.11");
+    }
+
+    public static boolean witherStormAbsorptionSkip() {
+        return enabled("witherStormAbsorptionSkip", SETTINGS.witherStormAbsorptionSkip) && version("witherstormmod", "4.2.1");
+    }
+
+    public static boolean fancyMenuWorldPoseSkip() {
+        return enabled("fancyMenuWorldPoseSkip", SETTINGS.fancyMenuWorldPoseSkip) && version("fancymenu", "3.9.6");
+    }
+
+    /** Distance in blocks beyond which diegesis tanks draw a plain liquid surface; 0 when disabled. */
+    public static double diegesisLiquidLodDistance() {
+        return LIQUID_LOD;
+    }
+
+    public static boolean handsOnStationGate() {
+        return enabled("handsOnStationGate", SETTINGS.handsOnStationGate) && version("handson_delight", "1.5.0");
+    }
+
+    public static boolean goetyGlowGate() {
+        return enabled("goetyGlowGate", SETTINGS.goetyGlowGate) && version("goety", "2.5.43.1");
+    }
+
     private static boolean enabled(String name, boolean setting) {
         return SETTINGS.enabled && setting
                 && !hasMod("radiance")
@@ -139,5 +166,12 @@ public final class ClientPerformancePatches {
         int xaeroMapChunksPerSecond = 500;
         boolean immediatelyFastHudBatching = true;
         double bannerLodDistance = 32.0D;
+        boolean diegesisStationCull = true;
+        boolean witherStormAbsorptionSkip = true;
+        boolean fancyMenuWorldPoseSkip = true;
+        boolean goetyGlowGate = true;
+        boolean diegesisLiquidLod = true;
+        double diegesisLiquidLodDistance = 16.0D;
+        boolean handsOnStationGate = true;
     }
 }

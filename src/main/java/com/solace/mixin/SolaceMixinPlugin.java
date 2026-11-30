@@ -41,6 +41,7 @@ public final class SolaceMixinPlugin implements IMixinConfigPlugin {
                 && mixinTransformer.getExtensions() instanceof Extensions extensions) {
             extensions.add(new DDCreate6SignatureExtension());
             extensions.add(new RadianceCompatibilityExtension());
+            extensions.add(new com.solace.compat.performance.WorldRenderHandlerGuardExtension());
             LOGGER.info("Registered DD Create 6 compatibility before target mixin application");
         } else {
             throw new IllegalStateException("Solace could not register the DD Create 6 compatibility extension");
@@ -99,6 +100,19 @@ public final class SolaceMixinPlugin implements IMixinConfigPlugin {
         }
         if (mixinClassName.endsWith(".TfmgGoggleOverlayGuardMixin")) {
             return hasClass("com/drmangotea/tfmg/mixin/GoggleOverlayRendererMixin.class");
+        }
+        if (mixinClassName.endsWith(".DiegesisStationCullMixin")) {
+            return hasClass("com/pockyl/diegesis/impl/client/render/SceneRenderer.class")
+                    && ClientPerformancePatches.diegesisStationCull();
+        }
+        if (mixinClassName.endsWith(".DiegesisLiquidLodMixin") || mixinClassName.endsWith(".DiegesisLiquidCutsMixin")) {
+            return hasClass("com/pockyl/diegesis/impl/client/fx/LiquidRenderer.class")
+                    && ClientPerformancePatches.diegesisStationCull()
+                    && ClientPerformancePatches.diegesisLiquidLodDistance() > 0;
+        }
+        if (mixinClassName.endsWith(".WitherStormAbsorptionMixin")) {
+            return hasClass("nonamecrackers2/witherstormmod/client/renderer/entity/layer/AbsorbtionLayer.class")
+                    && ClientPerformancePatches.witherStormAbsorptionSkip();
         }
         if (mixinClassName.endsWith(".XaeroMapWriteBudgetMixin")) {
             return hasClass("xaero/map/MapWriter.class") && ClientPerformancePatches.xaeroMapWriteBudget();
