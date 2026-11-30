@@ -91,6 +91,14 @@ public final class QuestClientEvents {
 
         /** Optional: right-clicking the configured item opens the book. */
         @SubscribeEvent
+        public static void onInteractionKey(net.minecraftforge.client.event.InputEvent.InteractionKeyMappingTriggered event) {
+            if (event.isAttack() && DialogueScreen.justClosed()) {
+                event.setCanceled(true);
+                event.setSwingHand(false);
+            }
+        }
+
+        @SubscribeEvent
         public static void onUseItem(PlayerInteractEvent.RightClickItem event) {
             String wanted = QuestClientConfig.get().bookItem;
             if (event.getLevel().isClientSide() && !wanted.isEmpty()) {

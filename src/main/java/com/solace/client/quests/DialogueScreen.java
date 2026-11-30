@@ -254,8 +254,17 @@ public class DialogueScreen extends Screen {
         super.onClose();
     }
 
+    /** When the last dialogue closed: the click that ended it must not also hit the villager. */
+    private static long closedAt;
+
+    /** True just after a dialogue closed, while a click meant for it can still land in the world. */
+    public static boolean justClosed() {
+        return net.minecraft.Util.getMillis() - closedAt < 600;
+    }
+
     @Override
     public void removed() {
+        closedAt = net.minecraft.Util.getMillis();
         portrait.close();
         // Replaced by another screen (death, inventory...): same as closing.
         if (!closed) {
