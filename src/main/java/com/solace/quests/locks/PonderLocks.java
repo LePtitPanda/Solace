@@ -95,15 +95,18 @@ public final class PonderLocks {
             player.displayClientMessage(Component.literal("The pages are blank.").withStyle(ChatFormatting.GRAY), true);
             return false;
         }
-        if (QuestEngine.ctx(player).data().flags.contains(flag(id))) {
-            player.displayClientMessage(Component.literal("You already know all of this.").withStyle(ChatFormatting.GRAY), true);
-            return false;
+        boolean learned = !QuestEngine.ctx(player).data().flags.contains(flag(id));
+        if (learned) {
+            QuestApi.setFlag(player, flag(id), true);
+            player.sendSystemMessage(Component.literal("Learned: ").append(book.name()).withStyle(ChatFormatting.GOLD));
+            refresh(player);
         }
-        QuestApi.setFlag(player, flag(id), true);
-        player.sendSystemMessage(Component.literal("Learned: ").append(book.name()).withStyle(ChatFormatting.GOLD));
         player.level().playSound(null, player.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.0F, 1.0F);
-        refresh(player);
-        return true;
+        // The book opens on what it taught: its ponders, each one click away.
+        Set<ResourceLocation> items = new java.util.LinkedHashSet<>();
+        book.ponders().forEach(target -> expand(target, items));
+        QuestNetwork.openKnowledge(player, book.name().getString(), List.copyOf(items));
+        return learned;
     }
 
     @SubscribeEvent

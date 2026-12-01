@@ -78,6 +78,7 @@ public final class HomeVillage {
                     player.getGameProfile().getName());
             return; // retried at the next login
         }
+        clearCentre(overworld, data);
         IntroHold.hold(player);
         player.teleportTo(overworld, bag.getX() + 0.5, bag.getY() + 0.6, bag.getZ() + 0.5, player.getYRot(), player.getXRot());
         data.setPlaced(player.getUUID());
@@ -97,6 +98,28 @@ public final class HomeVillage {
         if (bag != null) {
             player.teleportTo(overworld, bag.getX() + 0.5, bag.getY() + 0.6, bag.getZ() + 0.5, player.getYRot(), player.getXRot());
         }
+    }
+
+    /**
+     * Once per world, before the first player arrives: whatever decoration or a neighbouring piece left where the
+     * square's template has air (a tree, a boulder, a stray block in front of a door) is removed.
+     */
+    private static void clearCentre(ServerLevel overworld, SolaceWorldData data) {
+        if (data.centreCleared()) return;
+        BlockPos home = homeVillage(overworld);
+        var piece = home == null ? null : VillageBuildingLocator.findPiece(overworld, home, PRISON_CENTRE);
+        var template = overworld.getStructureManager().get(PRISON_CENTRE).orElse(null);
+        if (piece == null || template == null) return;
+        var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings().setRotation(piece.getRotation());
+        int cleared = 0;
+        for (var info : template.filterBlocks(piece.getPosition(), settings, net.minecraft.world.level.block.Blocks.AIR)) {
+            if (!overworld.getBlockState(info.pos()).isAir()) {
+                overworld.setBlock(info.pos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+                cleared++;
+            }
+        }
+        LOGGER.info("[Solace] Cleared {} stray blocks from the village square.", cleared);
+        data.setCentreCleared();
     }
 
     private static BlockPos prisonSleepingBag(ServerLevel overworld) {

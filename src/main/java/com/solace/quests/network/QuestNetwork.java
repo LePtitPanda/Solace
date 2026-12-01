@@ -89,6 +89,14 @@ public final class QuestNetwork {
                 .decoder(b -> new PonderUnlocks(b.readBoolean(), b.readList(FriendlyByteBuf::readResourceLocation)))
                 .consumerMainThread((packet, context) -> client(context,
                         () -> () -> com.solace.client.quests.ClientPonderUnlocks.set(packet.all, packet.items))).add();
+        CHANNEL.messageBuilder(OpenKnowledge.class, 10)
+                .encoder((p, b) -> {
+                    b.writeUtf(p.title);
+                    b.writeCollection(p.items, FriendlyByteBuf::writeResourceLocation);
+                })
+                .decoder(b -> new OpenKnowledge(b.readUtf(), b.readList(FriendlyByteBuf::readResourceLocation)))
+                .consumerMainThread((packet, context) -> client(context,
+                        () -> () -> com.solace.client.quests.KnowledgeBookScreen.open(packet.title, packet.items))).add();
     }
 
     private static void client(Supplier<NetworkEvent.Context> context, Supplier<Runnable> action) {
@@ -146,6 +154,14 @@ public final class QuestNetwork {
     }
 
     record PonderUnlocks(boolean all, List<ResourceLocation> items) {
+    }
+
+    /** Opens a knowledge book's page of ponders on the client. */
+    public static void openKnowledge(ServerPlayer player, String title, List<ResourceLocation> items) {
+        send(player, new OpenKnowledge(title, items));
+    }
+
+    record OpenKnowledge(String title, List<ResourceLocation> items) {
     }
 
     /** Hold (or release) the player's first-join loading screen. */

@@ -96,6 +96,17 @@ public final class NpcRegistry extends SavedData {
                 }
                 return true;
             }
+            // The bound one is gone without dying (despawned, replaced by another mod): where it was last seen is
+            // loaded and it isn't there. Whoever matches now takes its place, as the same person.
+            Entry entry = registry.entries.get(binding.id().toString());
+            var level = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                    new ResourceLocation(entry.dimension.isEmpty() ? "minecraft:overworld" : entry.dimension)));
+            if (claim && level != null && level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(entry.pos))
+                    && level.getEntity(bound) == null && identity(entity) == null) {
+                LOGGER.info("[Solace] {}'s bound NPC is gone; {} takes its place.", binding.id(), entity.getUUID());
+                registry.bind(binding.id().toString(), entity, true);
+                return true;
+            }
             return false;
         }
         // An entity already bound to another persistent binding cannot also be this one.

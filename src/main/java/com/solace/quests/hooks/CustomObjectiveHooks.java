@@ -28,7 +28,8 @@ import net.minecraftforge.registries.ForgeRegistries;
  * Feeds {"type": "solace:custom", "handler": …} objectives from game events. Handlers:
  * {@code target_hit_20/30/40} (an arrow of the player hits a target block at least that far away),
  * {@code dummy_hit}, {@code dummy_crit} (melee on a Dummmmmmy target dummy), {@code shield_block} (a hostile's
- * attack blocked), {@code sheep_led_home} (a sheep on the player's lead brought into the home village), {@code fish_caught}
+ * attack blocked), {@code sheep_led_home} (a sheep on the player's lead brought into the home village), {@code sheep_handed}
+ * (such a sheep's lead given to a shepherd), {@code fish_caught}
  * (fish caught with a rod), {@code village_harvest} (ripe wheat cut in the home village), {@code combat_roll} (Combat Roll), {@code spell_inscribed} and
  * {@code sound_hit} (Iron's Spellbooks, Sound school damage).
  */
@@ -62,7 +63,21 @@ public final class CustomObjectiveHooks {
     public static void onCriticalHit(CriticalHitEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !isDummy(event.getTarget())) return;
         QuestApi.fire(player, "dummy_hit", 1);
-        if (event.isVanillaCritical() || event.getResult() == net.minecraftforge.eventbus.api.Event.Result.ALLOW) {
+    }
+
+    // Random Crits replaces jump crits: it rolls inside LivingHurtEvent and multiplies the damage (x1.5 or more).
+    // A crit is a hit on the dummy whose damage grew that much between the first and last hurt listeners.
+    private static float hurtBefore;
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onHurtFirst(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
+        hurtBefore = event.getAmount();
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onHurtLast(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
+        if (event.getSource().getEntity() instanceof ServerPlayer player && isDummy(event.getEntity())
+                && hurtBefore > 0 && event.getAmount() >= hurtBefore * 1.4F) {
             QuestApi.fire(player, "dummy_crit", 1);
         }
     }
@@ -122,6 +137,22 @@ public final class CustomObjectiveHooks {
                 sheep.addTag(LED_HOME_TAG);
                 QuestApi.fire(player, "sheep_led_home", 1);
             }
+        }
+    }
+
+    /**
+     * {@code sheep_handed}: right-clicking a shepherd while leading sheep brought home for the quest ties their
+     * leads to the shepherd. Runs before the click opens a dialogue, so the quest has moved on when it does.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onHandOver(net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND
+                || !(event.getTarget() instanceof net.minecraft.world.entity.npc.Villager shepherd)
+                || shepherd.getVillagerData().getProfession() != net.minecraft.world.entity.npc.VillagerProfession.SHEPHERD) return;
+        for (Sheep sheep : player.level().getEntitiesOfClass(Sheep.class, player.getBoundingBox().inflate(10),
+                sheep -> sheep.getLeashHolder() == player && sheep.getTags().contains(LED_HOME_TAG))) {
+            sheep.setLeashedTo(shepherd, true);
+            QuestApi.fire(player, "sheep_handed", 1);
         }
     }
 

@@ -44,6 +44,7 @@ public final class DialogueManager {
         final List<Integer> offered = new ArrayList<>();
         long autoAt = -1;
         QuestContent content;
+        NpcBinding binding;
     }
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
@@ -58,7 +59,10 @@ public final class DialogueManager {
         ctx.entity = target;
         for (NpcBinding binding : ctx.content().bindings) {
             if (binding.entity() == null || !binding.entity().matches(target) || binding.when() != null && !binding.when().test(ctx)
-                    || !com.solace.quests.npc.NpcRegistry.accepts(player.server, binding, target, true)) {
+                    // A first_met NPC is only claimed once the talk does something (see claim): a plain hello
+                    // before the quest exists must not tie the player to this one villager of the profession.
+                    || !com.solace.quests.npc.NpcRegistry.accepts(player.server, binding, target,
+                            com.solace.quests.npc.NpcRegistry.get(player.server).bound(binding.id()) != null)) {
                 continue;
             }
             // Remember where this NPC was seen, for "npc" markers.
@@ -115,9 +119,18 @@ public final class DialogueManager {
         session.freeze = binding == null || binding.freeze();
         session.maxDistance = binding == null ? 8 : binding.maxDistance();
         session.content = ctx.content();
+        session.binding = binding;
         SESSIONS.put(player.getUUID(), session);
         enter(player, session, start);
         return true;
+    }
+
+    /** Binds a still-unbound first_met NPC to the one being talked to, once the talk has an effect. */
+    private static void claim(ServerPlayer player, Session session) {
+        Entity npc = npc(player);
+        if (session.binding != null && session.binding.firstMet() && npc != null) {
+            com.solace.quests.npc.NpcRegistry.accepts(player.server, session.binding, npc, true);
+        }
     }
 
     public static boolean talking(ServerPlayer player) {
@@ -156,6 +169,7 @@ public final class DialogueManager {
         session.offered.clear();
 
         Entity npc = npc(player);
+        if (!node.actions().isEmpty()) claim(player, session);
         QuestEngine.run(ctx, node.actions());
         if (!current(player, session)) {
             return; // an action closed this dialogue or opened another
@@ -267,6 +281,7 @@ public final class DialogueManager {
             ctx.changed();
         }
         QuestEngine.post(QuestEvent.Type.DIALOGUE_CHOICE, player, session.dialogue.id(), node.id(), index);
+        if (!choice.actions().isEmpty()) claim(player, session);
         QuestEngine.run(ctx, choice.actions());
         QuestLogic.evaluate(QuestEngine.ctx(player), QuestEngine.events(player));
         if (current(player, session)) {

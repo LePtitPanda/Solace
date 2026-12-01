@@ -24,13 +24,19 @@ public final class VillageBuildingLocator {
 
     /** The bounding box of the first piece using {@code template} in the village that has a piece at {@code near}. */
     public static BoundingBox find(ServerLevel level, BlockPos near, ResourceLocation template) {
+        PoolElementStructurePiece piece = findPiece(level, near, template);
+        return piece == null ? null : piece.getBoundingBox();
+    }
+
+    /** The first piece using {@code template} in the village that has a piece at {@code near}, or null. */
+    public static PoolElementStructurePiece findPiece(ServerLevel level, BlockPos near, ResourceLocation template) {
         var structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         for (StructureStart start : level.structureManager().startsForStructure(new ChunkPos(near),
                 structure -> structures.wrapAsHolder(structure).is(StructureTags.VILLAGE))) {
             for (StructurePiece piece : start.getPieces()) {
                 if (piece instanceof PoolElementStructurePiece pool
                         && JigsawVillageBuildingTool.templateId(pool.getElement()).filter(template::equals).isPresent()) {
-                    return piece.getBoundingBox();
+                    return pool;
                 }
             }
         }

@@ -21,6 +21,9 @@ public class SolaceWorldData extends SavedData {
     private static final String VILLAGE_Z_KEY = "BreezyVillageIntroVillageZ";
     private static final String LOCATOR_VERSION_KEY = "BreezyVillageIntroVillageLocatorVersion";
 
+    private static final String CENTRE_CLEARED_KEY = "SolaceCentreCleared";
+
+    private boolean centreCleared;
     private final Set<UUID> placedPlayers = new HashSet<>();
     private BlockPos homeVillage;
     private int locatorVersion;
@@ -34,6 +37,7 @@ public class SolaceWorldData extends SavedData {
             } catch (IllegalArgumentException ignored) {
             }
         }
+        data.centreCleared = tag.getBoolean(CENTRE_CLEARED_KEY);
         if (tag.getBoolean(VILLAGE_FOUND_KEY)) {
             data.homeVillage = new BlockPos(tag.getInt(VILLAGE_X_KEY), tag.getInt(VILLAGE_Y_KEY), tag.getInt(VILLAGE_Z_KEY));
             data.locatorVersion = tag.getInt(LOCATOR_VERSION_KEY);
@@ -47,6 +51,15 @@ public class SolaceWorldData extends SavedData {
 
     public void setPlaced(UUID player) {
         if (placedPlayers.add(player)) setDirty();
+    }
+
+    public boolean centreCleared() {
+        return centreCleared;
+    }
+
+    public void setCentreCleared() {
+        centreCleared = true;
+        setDirty();
     }
 
     /** The home village, if it was found by a locator at least this version; else null. */
@@ -65,6 +78,7 @@ public class SolaceWorldData extends SavedData {
         ListTag players = new ListTag();
         for (UUID player : placedPlayers) players.add(StringTag.valueOf(player.toString()));
         tag.put(PLACED_PLAYERS_KEY, players);
+        tag.putBoolean(CENTRE_CLEARED_KEY, centreCleared);
         tag.putBoolean(VILLAGE_FOUND_KEY, homeVillage != null);
         tag.putInt(LOCATOR_VERSION_KEY, locatorVersion);
         if (homeVillage != null) {
