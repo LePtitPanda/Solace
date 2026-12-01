@@ -94,6 +94,10 @@ public final class HomeVillage {
         if (own != null && player.level().dimension() == player.getRespawnDimension()
                 && own.closerToCenterThan(player.position(), 4)) return;
         ServerLevel overworld = player.server.overworld();
+        // Only the vanilla fallback (world spawn) is replaced: another mod (a shrine) may already have moved him.
+        BlockPos spawn = overworld.getSharedSpawnPos();
+        double dx = player.getX() - spawn.getX(), dz = player.getZ() - spawn.getZ();
+        if (player.level() != overworld || dx * dx + dz * dz > 32 * 32) return;
         BlockPos bag = prisonSleepingBag(overworld);
         if (bag != null) {
             player.teleportTo(overworld, bag.getX() + 0.5, bag.getY() + 0.6, bag.getZ() + 0.5, player.getYRot(), player.getXRot());

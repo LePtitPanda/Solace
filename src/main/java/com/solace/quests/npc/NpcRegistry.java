@@ -88,12 +88,24 @@ public final class NpcRegistry extends SavedData {
             return true;
         }
         NpcRegistry registry = get(server);
+        registry.entity(server, binding.id()); // releases a bound villager that changed job
         UUID bound = registry.bound(binding.id());
         if (bound != null) {
             if (bound.equals(entity.getUUID())) {
                 if (claim) {
                     registry.remember(binding.id().toString(), entity);
                 }
+                return true;
+            }
+            // The caller already checked that this entity fits the binding (job included). A loaded bound villager
+            // with another job does not fit any more (an old save whose snapshot already holds the new job).
+            Entity current = registry.entity(server, binding.id());
+            if (claim && current instanceof Villager was && entity instanceof Villager now
+                    && was.getVillagerData().getProfession() != now.getVillagerData().getProfession()
+                    && identity(entity) == null) {
+                LOGGER.info("[Solace] {}'s bound villager no longer has the job; {} takes its place.", binding.id(), entity.getUUID());
+                was.getPersistentData().remove(IDENTITY);
+                registry.bind(binding.id().toString(), entity, false);
                 return true;
             }
             // The bound one is gone without dying (despawned, replaced by another mod): where it was last seen is
@@ -132,6 +144,7 @@ public final class NpcRegistry extends SavedData {
         if (entity instanceof Mob mob) {
             mob.setPersistenceRequired();
         }
+        keepJob(entity);
         remember(binding, entity);
     }
 
@@ -180,7 +193,10 @@ public final class NpcRegistry extends SavedData {
         entity.setUUID(uuid);
     }
 
-    /** The bound entity if it is loaded in any level, else null. */
+    /**
+     * The bound entity if it is loaded in any level, else null. A bound villager that has taken another job is not
+     * that person any more: the binding is released so the next villager of the right job takes over.
+     */
     public Entity entity(MinecraftServer server, ResourceLocation binding) {
         UUID uuid = bound(binding);
         if (uuid == null) {
@@ -189,10 +205,40 @@ public final class NpcRegistry extends SavedData {
         for (ServerLevel level : server.getAllLevels()) {
             Entity entity = level.getEntity(uuid);
             if (entity != null) {
+                if (changedJob(binding.toString(), entity)) {
+                    LOGGER.info("[Solace] {}'s bound villager {} changed job; the binding is free again.", binding, uuid);
+                    entity.getPersistentData().remove(IDENTITY);
+                    unbind(binding.toString());
+                    return null;
+                }
+                keepJob(entity);
                 return entity;
             }
         }
         return null;
+    }
+
+    /** The bound entity no longer fits its binding (another job, say): free the binding for the next one met. */
+    public void release(String binding, Entity entity) {
+        LOGGER.info("[Solace] {}'s bound NPC {} no longer fits; the binding is free again.", binding, entity.getUUID());
+        entity.getPersistentData().remove(IDENTITY);
+        unbind(binding);
+    }
+
+    private boolean changedJob(String binding, Entity entity) {
+        Entry entry = entries.get(binding);
+        if (!(entity instanceof Villager villager) || entry == null || !entry.snapshot.contains("VillagerData")) return false;
+        String saved = entry.snapshot.getCompound("VillagerData").getString("profession");
+        ResourceLocation now = ForgeRegistries.VILLAGER_PROFESSIONS.getKey(villager.getVillagerData().getProfession());
+        return !saved.isEmpty() && now != null && !saved.equals(now.toString());
+    }
+
+    /** Vanilla lets a villager with no trading experience lose its job (and take another); quest givers never trade. */
+    private static void keepJob(Entity entity) {
+        if (entity instanceof Villager villager && villager.getVillagerXp() == 0
+                && villager.getVillagerData().getProfession() != VillagerProfession.NONE) {
+            villager.setVillagerXp(1);
+        }
     }
 
     /** A bound entity was removed for good (killed, discarded): the binding is free for the next one met. */

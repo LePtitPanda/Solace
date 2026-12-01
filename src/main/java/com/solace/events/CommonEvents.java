@@ -152,7 +152,7 @@ public final class CommonEvents {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST) // after mods that place him themselves
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!event.isEndConquered() && event.getEntity() instanceof ServerPlayer player) {
             HomeVillage.respawn(player);

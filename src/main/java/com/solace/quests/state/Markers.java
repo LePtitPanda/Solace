@@ -49,11 +49,15 @@ public final class Markers {
         List<MarkerView> out = new ArrayList<>();
         // One structure search per pass at most: locating can be slow, so never queue several.
         boolean[] mayLocate = {true};
-        ctx.data().quests.forEach((id, state) -> {
+        // Only tracked quests show markers.
+        List<ResourceLocation> tracked = ctx.data().tracked;
+        for (int slot = 0; slot < tracked.size(); slot++) {
+            ResourceLocation id = tracked.get(slot);
+            QuestState state = ctx.data().quests.get(id);
             Quest quest = ctx.content().quests.get(id);
-            Phase phase = quest == null || state.status != Status.ACTIVE ? null : quest.phase(state.phase);
+            Phase phase = quest == null || state == null || state.status != Status.ACTIVE ? null : quest.phase(state.phase);
             if (phase == null) {
-                return;
+                continue;
             }
             int index = 0;
             for (Marker marker : quest.markers()) {
@@ -62,7 +66,7 @@ public final class Markers {
             for (Marker marker : phase.markers()) {
                 add(out, ctx, id + "#" + phase.id() + "#" + index++, marker, quest.title(), phase, state, mayLocate);
             }
-        });
+        }
         for (ResourceLocation id : ctx.data().markers) {
             Marker marker = ctx.content().markers.get(id);
             if (marker != null) {
@@ -81,6 +85,22 @@ public final class Markers {
             }
         }
         Component label = marker.label() != null ? marker.label() : fallbackLabel;
+        int before = out.size();
+        addKind(out, ctx, key, marker, label, phase, state, mayLocate);
+        // The author's own colour wins; the default "gold" becomes the colour of the marker's kind.
+        String colour = "gold".equals(marker.color()) ? KIND_COLOURS.getOrDefault(marker.kind(), "gold") : marker.color();
+        for (int i = before; i < out.size(); i++) {
+            MarkerView view = out.get(i);
+            out.set(i, new MarkerView(view.id(), view.dimension(), view.x(), view.y(), view.z(), view.label(), colour, view.beam()));
+        }
+    }
+
+    /** Waypoint colour per marker kind: people, village buildings, structures out in the world, places. */
+    private static final Map<String, String> KIND_COLOURS = Map.of("npc", "gold", "building", "aqua",
+            "structure", "purple", "position", "green", "objective", "green");
+
+    private static void addKind(List<MarkerView> out, ServerCtx ctx, String key, Marker marker, Component label,
+                                Phase phase, QuestState state, boolean[] mayLocate) {
         ServerPlayer player = ctx.player;
         switch (marker.kind()) {
             case "position" -> out.add(new MarkerView(key, marker.dimension().toString(), marker.x(), marker.y(),
