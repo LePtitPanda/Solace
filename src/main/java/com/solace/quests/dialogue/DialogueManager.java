@@ -268,9 +268,8 @@ public final class DialogueManager {
         }
         for (Reward action : choice.actions()) {
             // A choice that takes items is refused as a whole when the player does not have them.
-            if (action.type().equals("solace:take_item") && !action.on() && player.getInventory()
-                    .clearOrCountMatchingItems(stack -> action.target().equals(ForgeRegistries.ITEMS.getKey(stack.getItem())),
-                            0, player.inventoryMenu.getCraftSlots()) < action.count()) {
+            if (action.type().equals("solace:take_item") && !action.on() && countAll(player,
+                    stack -> action.target().equals(ForgeRegistries.ITEMS.getKey(stack.getItem()))) < action.count()) {
                 player.displayClientMessage(Component.literal("You do not have what this requires.")
                         .withStyle(ChatFormatting.RED), true);
                 return;
@@ -349,5 +348,10 @@ public final class DialogueManager {
                 enter(player, session, session.node.to());
             }
         }
+    }
+
+    private static int countAll(ServerPlayer player, java.util.function.Predicate<net.minecraft.world.item.ItemStack> match) {
+        return player.getInventory().clearOrCountMatchingItems(match, 0, player.inventoryMenu.getCraftSlots())
+                + com.solace.compat.BackpackItems.count(player, match);
     }
 }

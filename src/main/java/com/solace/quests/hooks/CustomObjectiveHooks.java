@@ -133,7 +133,8 @@ public final class CustomObjectiveHooks {
         if (home == null || !near(home, player.position(), 80)) return;
         for (Sheep sheep : player.level().getEntitiesOfClass(Sheep.class, player.getBoundingBox().inflate(12),
                 sheep -> sheep.getLeashHolder() == player && !sheep.getTags().contains(LED_HOME_TAG))) {
-            if (near(home, sheep.position(), 56)) {
+            // Only while the quest wants them: a sheep tagged before the quest would never count.
+            if (near(home, sheep.position(), 56) && QuestApi.wants(player, "sheep_led_home")) {
                 sheep.addTag(LED_HOME_TAG);
                 QuestApi.fire(player, "sheep_led_home", 1);
             }
@@ -144,13 +145,14 @@ public final class CustomObjectiveHooks {
      * {@code sheep_handed}: right-clicking a shepherd while leading sheep brought home for the quest ties their
      * leads to the shepherd. Runs before the click opens a dialogue, so the quest has moved on when it does.
      */
-    @SubscribeEvent(priority = EventPriority.HIGH)
+    @SubscribeEvent(priority = EventPriority.HIGHEST) // the dialogue handler (HIGH) cancels the click
     public static void onHandOver(net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND
                 || !(event.getTarget() instanceof net.minecraft.world.entity.npc.Villager shepherd)
                 || shepherd.getVillagerData().getProfession() != net.minecraft.world.entity.npc.VillagerProfession.SHEPHERD) return;
         for (Sheep sheep : player.level().getEntitiesOfClass(Sheep.class, player.getBoundingBox().inflate(10),
-                sheep -> sheep.getLeashHolder() == player && sheep.getTags().contains(LED_HOME_TAG))) {
+                sheep -> sheep.getLeashHolder() == player && (sheep.getTags().contains(LED_HOME_TAG) || QuestApi.wants(player, "sheep_handed")))) {
+            if (!QuestApi.wants(player, "sheep_handed")) return;
             sheep.setLeashedTo(shepherd, true);
             QuestApi.fire(player, "sheep_handed", 1);
         }

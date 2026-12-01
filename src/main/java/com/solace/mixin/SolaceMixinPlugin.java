@@ -59,6 +59,9 @@ public final class SolaceMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith(".BetterInventoryScreenMixin")) {
             return hasClass("dev/fallingcloud/betterinventory/client/screen/BetterInventoryScreen.class");
         }
+        if (mixinClassName.endsWith(".BetterInventoryGatherMixin")) {
+            return hasClass("dev/fallingcloud/betterinventory/logic/GatherService.class");
+        }
         if (mixinClassName.endsWith(".BetterInventoryBackpackMixin")) {
             return hasClass("dev/fallingcloud/betterinventory/item/BackpackItem.class");
         }

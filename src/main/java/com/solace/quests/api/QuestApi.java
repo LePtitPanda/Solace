@@ -56,6 +56,12 @@ public final class QuestApi {
         QuestEngine.objective(player, "solace:custom", objective -> handler.equals(objective.name()), amount, null);
     }
 
+    /** True when the player has an active {"type": "solace:custom"} objective with this handler. */
+    public static boolean wants(ServerPlayer player, String handler) {
+        return QuestEngine.active(QuestEngine.ctx(player), "solace:custom").stream()
+                .anyMatch(entry -> handler.equals(entry.objective().name()));
+    }
+
     /** Adds progress to an objective of the quest's current phase; this is how "solace:custom" objectives advance. */
     public static boolean progress(ServerPlayer player, String quest, String objective, int amount) {
         Quest definition = quest(quest);

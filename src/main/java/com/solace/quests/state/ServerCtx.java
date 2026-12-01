@@ -69,7 +69,8 @@ public final class ServerCtx extends Ctx {
             return (item.matches(main) ? main.getCount() : 0) + (item.matches(off) ? off.getCount() : 0);
         }
         // maxCount 0 = count without removing.
-        return player.getInventory().clearOrCountMatchingItems(item::matches, 0, player.inventoryMenu.getCraftSlots());
+        return player.getInventory().clearOrCountMatchingItems(item::matches, 0, player.inventoryMenu.getCraftSlots())
+                + com.solace.compat.BackpackItems.count(player, item::matches);
     }
 
     @Override

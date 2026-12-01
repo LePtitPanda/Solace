@@ -227,8 +227,7 @@ public final class QuestEngine {
             }
             int have = Math.min(objective.count(), ctx.countItem(objective.target(), false));
             if (have >= objective.count() && objective.consume()) {
-                player.getInventory().clearOrCountMatchingItems(objective.target()::matches, objective.count(),
-                        player.inventoryMenu.getCraftSlots());
+                com.solace.compat.BackpackItems.clear(player, objective.target()::matches, objective.count());
             }
             progress(ctx, entry, have, true, events);
         }
@@ -278,8 +277,7 @@ public final class QuestEngine {
             Objective objective = entry.objective();
             if (binding.id().equals(objective.ref()) && whenPasses(ctx, entry)
                     && ctx.countItem(objective.target(), false) >= objective.count()) {
-                player.getInventory().clearOrCountMatchingItems(objective.target()::matches, objective.count(),
-                        player.inventoryMenu.getCraftSlots());
+                com.solace.compat.BackpackItems.clear(player, objective.target()::matches, objective.count());
                 progress(ctx, entry, objective.count(), true, events);
             }
         }
@@ -344,9 +342,8 @@ public final class QuestEngine {
                     ItemHandlerHelper.giveItemToPlayer(player, stack);
                 }
             }
-            case "solace:take_item" -> player.getInventory().clearOrCountMatchingItems(
-                    stack -> effect.target().equals(ForgeRegistries.ITEMS.getKey(stack.getItem())), effect.count(),
-                    player.inventoryMenu.getCraftSlots());
+            case "solace:take_item" -> com.solace.compat.BackpackItems.clear(player,
+                    stack -> effect.target().equals(ForgeRegistries.ITEMS.getKey(stack.getItem())), effect.count());
             case "solace:xp" -> {
                 if (effect.on()) {
                     player.giveExperienceLevels(effect.count());
@@ -391,7 +388,8 @@ public final class QuestEngine {
             case "solace:reputation" -> {
                 Faction faction = content.factions.get(effect.target());
                 if (faction != null) {
-                    Factions.add(ctx, faction, effect.count(), true);
+                    int amount = effect.on() ? Math.max(0, effect.count() - Factions.get(ctx, faction.id())) : effect.count();
+                    Factions.add(ctx, faction, amount, true);
                 }
             }
             case "solace:start_quest" -> {

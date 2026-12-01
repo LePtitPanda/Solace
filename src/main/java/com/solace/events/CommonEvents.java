@@ -179,6 +179,9 @@ public final class CommonEvents {
                                                 .then(Commands.literal("run")
                                                         .redirect(dispatcher.getRoot(), context -> atBuilding(context,
                                                                 BlockPredicateArgument.getBlockPredicate(context, "block"))))))))
+                .then(Commands.literal("ring_bell")
+                        .requires(source -> source.hasPermission(2))
+                        .executes(context -> ringBells(context.getSource())))
                 .then(Commands.literal("performance")
                         .executes(context -> showPerformanceStatus(context.getSource()))
                         .then(Commands.literal("reload")
@@ -301,6 +304,23 @@ public final class CommonEvents {
             throw NO_BUILDING.create();
         }
         return new BuildingSpot(level, pos);
+    }
+
+    /** "/solace ring_bell": rings every bell within 40 blocks, as if a player had struck it (sound, swing, villagers hide). */
+    private static int ringBells(CommandSourceStack source) {
+        ServerLevel level = source.getLevel();
+        BlockPos at = BlockPos.containing(source.getPosition());
+        int rung = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(at.offset(-40, -16, -40), at.offset(40, 16, 40))) {
+            net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
+            if (state.getBlock() instanceof net.minecraft.world.level.block.BellBlock bell
+                    && bell.attemptToRing(null, level, pos.immutable(), null)) {
+                rung++;
+            }
+        }
+        int count = rung;
+        source.sendSuccess(() -> Component.literal("Rang " + count + " bell(s)."), false);
+        return rung;
     }
 
     /** "/solace at_building <building> [on <block>] run <command>": runs the command positioned there. */

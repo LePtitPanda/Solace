@@ -314,6 +314,8 @@ public final class QuestSync {
             case "solace:loot_table" -> Component.literal("Loot");
             case "solace:reputation" -> {
                 Faction faction = content.factions.get(reward.target());
+                if (reward.on()) yield Component.literal("Standing with ")
+                        .append(faction == null ? path(reward.target()) : faction.name());
                 yield Component.literal((reward.count() > 0 ? "+" : "") + reward.count() + " ")
                         .append(faction == null ? path(reward.target()) : faction.name());
             }

@@ -496,7 +496,9 @@ public final class QuestParser {
             }
             case "solace:reputation" -> {
                 target = in.ref("faction", "factions", true);
-                count = in.integer("amount", 0, Integer.MIN_VALUE);
+                // "at_least": raise standing to this value if it is lower (a floor), instead of adding "amount".
+                on = in.has("at_least");
+                count = on ? in.integer("at_least", 0, Integer.MIN_VALUE) : in.integer("amount", 0, Integer.MIN_VALUE);
             }
             case "solace:start_quest", "solace:complete_quest", "solace:fail_quest" ->
                     target = in.ref("quest", "quests", true);
