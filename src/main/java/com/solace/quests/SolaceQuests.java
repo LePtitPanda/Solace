@@ -83,9 +83,30 @@ public final class SolaceQuests {
         QuestCommands.register(event.getDispatcher());
     }
 
+    /** A dropped quest item (astralis_item tag) never despawns and can't burn or be blown up. */
+    @SubscribeEvent
+    public static void onQuestItemDropped(EntityJoinLevelEvent event) {
+        if (!event.getLevel().isClientSide() && event.getEntity() instanceof net.minecraft.world.entity.item.ItemEntity item
+                && item.getItem().hasTag() && item.getItem().getTag().contains("astralis_item")) {
+            item.setUnlimitedLifetime();
+            item.setInvulnerable(true);
+        }
+    }
+
     // LOWEST and not receiving cancelled events: only count what actually happened.
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLivingDeath(LivingDeathEvent event) {
+        // A tagged quest mob counts however it died (a guard or golem may get there first): "died:<tag>" custom objectives.
+        LivingEntity dead = event.getEntity();
+        if (!dead.level().isClientSide() && dead.getServer() != null && !dead.getTags().isEmpty()) {
+            for (ServerPlayer player : dead.getServer().getPlayerList().getPlayers()) {
+                for (String tag : dead.getTags()) {
+                    if (com.solace.quests.api.QuestApi.wants(player, "died:" + tag)) {
+                        com.solace.quests.api.QuestApi.fire(player, "died:" + tag, 1);
+                    }
+                }
+            }
+        }
         if (event.getSource().getEntity() instanceof ServerPlayer player && real(player)) {
             LivingEntity victim = event.getEntity();
             QuestEngine.objective(player, "solace:kill", objective -> objective.target().matches(victim)
@@ -188,7 +209,14 @@ public final class SolaceQuests {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onConvert(LivingConversionEvent.Post event) {
         if (!event.getEntity().level().isClientSide() && event.getEntity().getServer() != null) {
-            NpcRegistry.get(event.getEntity().getServer()).converted(event.getEntity(), event.getOutcome());
+            Entity outcome = event.getOutcome();
+            // A zombified Bellhaven villager is replaced at their bed; the quest identity follows the replacement.
+            if (event.getEntity() instanceof net.minecraft.world.entity.npc.Villager lost
+                    && outcome instanceof net.minecraft.world.entity.monster.ZombieVillager) {
+                Entity fresh = com.solace.world.VillageBeds.replaceZombified(lost);
+                outcome = fresh != null ? fresh : outcome;
+            }
+            NpcRegistry.get(event.getEntity().getServer()).converted(event.getEntity(), outcome);
         }
     }
 
@@ -388,6 +416,9 @@ public final class SolaceQuests {
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             if ((player.tickCount + player.getId()) % 20 == 0) {
                 QuestEngine.tick(player);
+                if (real(player)) {
+                    com.solace.compat.VillagerStanding.daily(player);
+                }
             }
         }
         if (event.getServer().getTickCount() % 5 == 0) {

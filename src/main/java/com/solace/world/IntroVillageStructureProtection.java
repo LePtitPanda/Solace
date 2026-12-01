@@ -61,6 +61,13 @@ public final class IntroVillageStructureProtection {
         return dx * dx + dz * dz <= PROTECTION_RADIUS_SQUARED;
     }
 
+    /** True for a village start in any chunk but the home village's own, once the home village is known. */
+    public static boolean isOtherVillage(BiomeSource biomeSource, long seed, ChunkPos chunkPos) {
+        Target current = target;
+        return current != null && current.seed() == seed && current.biomeSource() == biomeSource
+                && !new ChunkPos(current.villagePos()).equals(chunkPos);
+    }
+
     private record Target(long seed, BiomeSource biomeSource, BlockPos villagePos) {
     }
 }

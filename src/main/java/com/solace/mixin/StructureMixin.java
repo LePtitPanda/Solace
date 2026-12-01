@@ -23,8 +23,11 @@ public class StructureMixin {
         Structure structure = (Structure) (Object) this;
         ResourceLocation id = context.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(structure);
 
-        // If the structure is a village, do not restrict it
+        // Bellhaven is the only village: every other village start is refused.
         if (id != null && id.getPath().contains("village")) {
+            if (IntroVillageStructureProtection.isOtherVillage(context.biomeSource(), context.seed(), context.chunkPos())) {
+                cir.setReturnValue(Optional.empty());
+            }
             return;
         }
 

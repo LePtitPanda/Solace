@@ -97,7 +97,7 @@ public final class Markers {
 
     /** Waypoint colour per marker kind: people, village buildings, structures out in the world, places. */
     private static final Map<String, String> KIND_COLOURS = Map.of("npc", "gold", "building", "aqua",
-            "structure", "purple", "position", "green", "objective", "green");
+            "structure", "purple", "position", "green", "objective", "green", "entity", "red");
 
     private static void addKind(List<MarkerView> out, ServerCtx ctx, String key, Marker marker, Component label,
                                 Phase phase, QuestState state, boolean[] mayLocate) {
@@ -187,8 +187,34 @@ public final class Markers {
                     }
                 }
             }
+            case "entity" -> {
+                // The nearest loaded entity with the tag; once none is loaded, where one was last seen.
+                String cacheKey = "tag:" + marker.tag();
+                Entity found = null;
+                for (Entity e : player.serverLevel().getEntitiesOfClass(Entity.class, player.getBoundingBox().inflate(ENTITY_RADIUS),
+                        e -> e.isAlive() && e.getTags().contains(marker.tag()))) {
+                    if (found == null || e.distanceToSqr(player) < found.distanceToSqr(player)) {
+                        found = e;
+                    }
+                }
+                if (found != null) {
+                    String seen = ctx.dimension() + " " + found.getBlockX() + " " + found.getBlockY() + " " + found.getBlockZ();
+                    if (!seen.equals(ctx.data().positions.get(cacheKey))) {
+                        ctx.data().positions.put(cacheKey, seen);
+                        ctx.changed();
+                    }
+                }
+                String seen = ctx.data().positions.get(cacheKey);
+                if (seen != null) {
+                    String[] parts = seen.split(" ");
+                    out.add(new MarkerView(key, parts[0], Integer.parseInt(parts[1]), Integer.parseInt(parts[2]),
+                            Integer.parseInt(parts[3]), label, marker.color(), marker.beam()));
+                }
+            }
             default -> {
             }
         }
     }
+
+    private static final double ENTITY_RADIUS = 192;
 }

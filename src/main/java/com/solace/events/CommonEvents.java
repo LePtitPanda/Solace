@@ -83,6 +83,9 @@ public final class CommonEvents {
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         ServerWorkScheduler.onServerTick(event);
         LootExtraDetector.onServerTick(event);
+        if (event.phase == TickEvent.Phase.END && !RINGING.isEmpty()) {
+            RINGING.removeIf(CommonEvents::tickRing);
+        }
     }
 
     @SubscribeEvent
@@ -306,20 +309,52 @@ public final class CommonEvents {
         return new BuildingSpot(level, pos);
     }
 
-    /** "/solace ring_bell": rings every bell within 40 blocks, as if a player had struck it (sound, swing, villagers hide). */
+    /** A bell being rung for a while: {@code left} strikes, one every {@link #RING_GAP} ticks. */
+    private static final class Ring {
+        final ServerLevel level;
+        final BlockPos pos;
+        int left = RING_STRIKES;
+        int wait;
+
+        Ring(ServerLevel level, BlockPos pos) {
+            this.level = level;
+            this.pos = pos;
+        }
+    }
+
+    private static final java.util.List<Ring> RINGING = new java.util.ArrayList<>();
+    private static final int RING_STRIKES = 16;
+    private static final int RING_GAP = 25;
+
+    /** One tick of a ringing bell; true once it is done. */
+    private static boolean tickRing(Ring ring) {
+        if (--ring.wait > 0) {
+            return false;
+        }
+        ring.wait = RING_GAP;
+        if (!(ring.level.getBlockState(ring.pos).getBlock() instanceof net.minecraft.world.level.block.BellBlock bell)) {
+            return true;
+        }
+        bell.attemptToRing(null, ring.level, ring.pos, null);
+        // The bell's own sound carries ~32 blocks; this one carries ~128, so the whole valley hears it.
+        ring.level.playSound(null, ring.pos, net.minecraft.sounds.SoundEvents.BELL_BLOCK,
+                net.minecraft.sounds.SoundSource.BLOCKS, 8.0F, 1.0F);
+        return --ring.left <= 0;
+    }
+
+    /** "/solace ring_bell": rings every bell within 40 blocks for ~20 s, as if a player kept striking it. */
     private static int ringBells(CommandSourceStack source) {
         ServerLevel level = source.getLevel();
         BlockPos at = BlockPos.containing(source.getPosition());
         int rung = 0;
         for (BlockPos pos : BlockPos.betweenClosed(at.offset(-40, -16, -40), at.offset(40, 16, 40))) {
-            net.minecraft.world.level.block.state.BlockState state = level.getBlockState(pos);
-            if (state.getBlock() instanceof net.minecraft.world.level.block.BellBlock bell
-                    && bell.attemptToRing(null, level, pos.immutable(), null)) {
+            if (level.getBlockState(pos).getBlock() instanceof net.minecraft.world.level.block.BellBlock) {
+                RINGING.add(new Ring(level, pos.immutable()));
                 rung++;
             }
         }
         int count = rung;
-        source.sendSuccess(() -> Component.literal("Rang " + count + " bell(s)."), false);
+        source.sendSuccess(() -> Component.literal("Ringing " + count + " bell(s)."), false);
         return rung;
     }
 

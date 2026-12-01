@@ -8,6 +8,8 @@
   "mixins": [
     "BetterInventoryBackpackMixin",
     "BetterInventoryGatherMixin",
+    "MerchantOrdersOrderRepMixin",
+    "MerchantOrdersSaleRepMixin",
     "FeatureSorterCycleMixin",
     "GossipContainerReputationMixin",
     "RaiderBadOmenMixin",

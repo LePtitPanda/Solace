@@ -30,6 +30,8 @@ public final class VillageBeds {
     private static final String GUILDMASTER_BED = "solace_bed_claimed";
     private static final int VILLAGER_RADIUS = 64;
     private static final int GUILDMASTER_RADIUS = 4;
+    private static final int SWEEP_RADIUS = 160;
+    private static final String BED = "solace_bed";
     private static final Set<Entity> PENDING = Collections.newSetFromMap(new WeakHashMap<>());
 
     private VillageBeds() {
@@ -53,6 +55,10 @@ public final class VillageBeds {
         if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 100 != 0 || PENDING.isEmpty()) {
             return;
         }
+        // Every minute: any Bellhaven villager without a bed (a child, a respawn, one whose bed was lost) takes a free one.
+        if (event.getServer().getTickCount() % 1200 == 0) {
+            sweep(event.getServer().overworld());
+        }
         for (Entity entity : new ArrayList<>(PENDING)) {
             if (entity.isRemoved() || !(entity.level() instanceof ServerLevel level) || claim(level, entity)) {
                 PENDING.remove(entity);
@@ -68,6 +74,7 @@ public final class VillageBeds {
                     return false;
                 }
                 villager.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), bed.get()));
+                villager.getPersistentData().putLong(BED, bed.get().asLong());
             }
             villager.removeTag(TAG);
             return true;
@@ -77,6 +84,54 @@ public final class VillageBeds {
         }
         entity.getPersistentData().putBoolean(GUILDMASTER_BED, true);
         return true;
+    }
+
+    private static void sweep(ServerLevel level) {
+        BlockPos home = HomeVillage.homeVillage(level);
+        if (home == null) {
+            return;
+        }
+        for (Villager villager : level.getEntitiesOfClass(Villager.class, new net.minecraft.world.phys.AABB(home).inflate(SWEEP_RADIUS),
+                Entity::isAlive)) {
+            Optional<GlobalPos> bed = villager.getBrain().getMemory(MemoryModuleType.HOME);
+            if (bed.isEmpty()) {
+                bed = take(level, villager.blockPosition(), VILLAGER_RADIUS).map(pos -> GlobalPos.of(level.dimension(), pos));
+                bed.ifPresent(pos -> villager.getBrain().setMemory(MemoryModuleType.HOME, pos));
+            }
+            // Remembered apart from the brain: a dying villager forgets its bed before it turns into a zombie.
+            bed.ifPresent(pos -> villager.getPersistentData().putLong(BED, pos.pos().asLong()));
+        }
+    }
+
+    /**
+     * A Bellhaven villager turned into a zombie: a new villager with the same job, trades, name and bed takes their
+     * place at that bed (the zombie keeps nothing that matters). Returns the new villager, or null if it had no bed.
+     */
+    public static Villager replaceZombified(Villager lost) {
+        if (!(lost.level() instanceof ServerLevel level)) {
+            return null;
+        }
+        if (!lost.getPersistentData().contains(BED) || !level.dimension().equals(net.minecraft.world.level.Level.OVERWORLD)) {
+            return null;
+        }
+        BlockPos bed = BlockPos.of(lost.getPersistentData().getLong(BED));
+        Villager fresh = net.minecraft.world.entity.EntityType.VILLAGER.create(level);
+        if (fresh == null) {
+            return null;
+        }
+        fresh.moveTo(bed.getX() + 0.5, bed.getY() + 0.6, bed.getZ() + 0.5, lost.getYRot(), 0);
+        fresh.setVillagerData(lost.getVillagerData());
+        fresh.setVillagerXp(Math.max(1, lost.getVillagerXp()));
+        fresh.setOffers(new net.minecraft.world.item.trading.MerchantOffers(lost.getOffers().createTag()));
+        fresh.setCustomName(lost.getCustomName());
+        fresh.setPersistenceRequired();
+        level.addFreshEntity(fresh);
+        // The lost villager let go of the bed as it died: the new one takes it, or the nearest free one.
+        take(level, bed, 1).or(() -> take(level, bed, VILLAGER_RADIUS)).ifPresent(pos -> {
+            fresh.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), pos));
+            fresh.getPersistentData().putLong(BED, pos.asLong());
+        });
+        return fresh;
     }
 
     /** Takes a ticket on the nearest bed with room, exactly as a villager claiming its home does. */

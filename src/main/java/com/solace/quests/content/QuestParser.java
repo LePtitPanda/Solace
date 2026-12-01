@@ -620,7 +620,7 @@ public final class QuestParser {
             } else if (entry.isJsonPrimitive() && ResourceLocation.tryParse(entry.getAsString()) != null) {
                 ResourceLocation ref = ResourceLocation.tryParse(entry.getAsString());
                 in.refTo(key + "[" + i + "]", "markers", ref);
-                list.add(new Marker(ref, "ref", null, 0, 0, 0, null, null, null, null, null, false, null));
+                list.add(new Marker(ref, "ref", null, 0, 0, 0, null, null, null, null, null, false, null, null));
             } else {
                 in.err(key + "[" + i + "]", "expected a marker id or a marker object");
             }
@@ -636,6 +636,7 @@ public final class QuestParser {
         ResourceLocation npc = null;
         String objective = null;
         ResourceLocation building = null;
+        String tag = null;
         switch (kind) {
             case "position" -> {
                 dimension = in.id("dimension", true);
@@ -645,10 +646,11 @@ public final class QuestParser {
             case "npc" -> npc = in.ref("npc", "npcs", true);
             case "objective" -> objective = in.req("objective");
             case "building" -> building = in.id("building", true);
-            default -> in.err("target", "expected position, structure, npc, objective or building");
+            case "entity" -> tag = in.req("tag");
+            default -> in.err("target", "expected position, structure, npc, objective, building or entity");
         }
         return new Marker(null, kind, dimension, pos[0], pos[1], pos[2], structure, npc, objective,
-                in.text("label", false), in.str("color", "gold"), in.bool("beam", false), building);
+                in.text("label", false), in.str("color", "gold"), in.bool("beam", false), building, tag);
     }
 
     public static Marker markerFile(ResourceLocation id, In in) {
