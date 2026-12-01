@@ -83,16 +83,6 @@ public final class SolaceQuests {
         QuestCommands.register(event.getDispatcher());
     }
 
-    /** A dropped quest item (astralis_item tag) never despawns and can't burn or be blown up. */
-    @SubscribeEvent
-    public static void onQuestItemDropped(EntityJoinLevelEvent event) {
-        if (!event.getLevel().isClientSide() && event.getEntity() instanceof net.minecraft.world.entity.item.ItemEntity item
-                && item.getItem().hasTag() && item.getItem().getTag().contains("astralis_item")) {
-            item.setUnlimitedLifetime();
-            item.setInvulnerable(true);
-        }
-    }
-
     // LOWEST and not receiving cancelled events: only count what actually happened.
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onLivingDeath(LivingDeathEvent event) {

@@ -125,6 +125,23 @@ public final class Locks {
     public record Knowledge(ResourceLocation id, Component name, List<Target> ponders) {
     }
 
+    /** {@code quest_items/*.json}: a unique story item a Shrine hands back once {@code unlockWhen} holds. */
+    public record QuestItem(ResourceLocation id, ResourceLocation item, CompoundTag nbt, Condition unlockWhen) {
+    }
+
+    static QuestItem questItem(ResourceLocation id, In in) {
+        ResourceLocation item = in.id("item", true);
+        if (item != null) {
+            in.known("item", "item", item);
+        }
+        QuestItem questItem = new QuestItem(id, item, nbt(in), QuestParser.condition(in, "unlock_when"));
+        if (questItem.unlockWhen() == null) {
+            in.err("unlock_when", "a quest item needs \"unlock_when\"");
+        }
+        in.done();
+        return questItem;
+    }
+
     static Knowledge knowledge(ResourceLocation id, In in) {
         List<Target> ponders = new ArrayList<>();
         for (String text : in.strs("ponders")) {
