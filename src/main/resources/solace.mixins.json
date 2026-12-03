@@ -117,6 +117,7 @@
     "SubtleEffectsBiomeLookupMixin",
     "XaeroMapWriteBudgetMixin",
     "LevelRenderStateMixin",
+    "SpeciesHangerBoneLookupMixin",
     "DiegesisStationCullMixin",
     "DiegesisLiquidLodMixin",
     "DiegesisLiquidCutsMixin",

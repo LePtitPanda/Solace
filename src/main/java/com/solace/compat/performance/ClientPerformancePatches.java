@@ -90,6 +90,10 @@ public final class ClientPerformancePatches {
         return enabled("immediatelyFastHudBatching", SETTINGS.immediatelyFastHudBatching);
     }
 
+    public static boolean speciesHangerBoneLookup() {
+        return enabled("speciesHangerBoneLookup", SETTINGS.speciesHangerBoneLookup) && version("species", "3.5");
+    }
+
     public static boolean diegesisStationCull() {
         return enabled("diegesisStationCull", SETTINGS.diegesisStationCull) && version("diegesis", "1.0.0-beta.11");
     }
@@ -166,6 +170,7 @@ public final class ClientPerformancePatches {
         int xaeroMapChunksPerSecond = 500;
         boolean immediatelyFastHudBatching = true;
         double bannerLodDistance = 32.0D;
+        boolean speciesHangerBoneLookup = true;
         boolean diegesisStationCull = true;
         boolean witherStormAbsorptionSkip = true;
         boolean fancyMenuWorldPoseSkip = true;

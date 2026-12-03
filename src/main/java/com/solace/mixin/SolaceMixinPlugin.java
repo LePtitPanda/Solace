@@ -107,6 +107,10 @@ public final class SolaceMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith(".TfmgGoggleOverlayGuardMixin")) {
             return hasClass("com/drmangotea/tfmg/mixin/GoggleOverlayRendererMixin.class");
         }
+        if (mixinClassName.endsWith(".SpeciesHangerBoneLookupMixin")) {
+            return hasClass("com/ninni/species/client/model/mob/update_3/HangerModel.class")
+                    && ClientPerformancePatches.speciesHangerBoneLookup();
+        }
         if (mixinClassName.endsWith(".DiegesisStationCullMixin")) {
             return hasClass("com/pockyl/diegesis/impl/client/render/SceneRenderer.class")
                     && ClientPerformancePatches.diegesisStationCull();
