@@ -188,23 +188,23 @@ public final class Markers {
                 }
             }
             case "entity" -> {
-                // The nearest loaded entity with the tag; once none is loaded, where one was last seen.
+                // Where an entity with the tag was first found (nearest loaded one); the spot stays put after that.
                 String cacheKey = "tag:" + marker.tag();
-                Entity found = null;
-                for (Entity e : player.serverLevel().getEntitiesOfClass(Entity.class, player.getBoundingBox().inflate(ENTITY_RADIUS),
-                        e -> e.isAlive() && e.getTags().contains(marker.tag()))) {
-                    if (found == null || e.distanceToSqr(player) < found.distanceToSqr(player)) {
-                        found = e;
+                String seen = ctx.data().positions.get(cacheKey);
+                if (seen == null) {
+                    Entity found = null;
+                    for (Entity e : player.serverLevel().getEntitiesOfClass(Entity.class, player.getBoundingBox().inflate(ENTITY_RADIUS),
+                            e -> e.isAlive() && e.getTags().contains(marker.tag()))) {
+                        if (found == null || e.distanceToSqr(player) < found.distanceToSqr(player)) {
+                            found = e;
+                        }
                     }
-                }
-                if (found != null) {
-                    String seen = ctx.dimension() + " " + found.getBlockX() + " " + found.getBlockY() + " " + found.getBlockZ();
-                    if (!seen.equals(ctx.data().positions.get(cacheKey))) {
+                    if (found != null) {
+                        seen = ctx.dimension() + " " + found.getBlockX() + " " + found.getBlockY() + " " + found.getBlockZ();
                         ctx.data().positions.put(cacheKey, seen);
                         ctx.changed();
                     }
                 }
-                String seen = ctx.data().positions.get(cacheKey);
                 if (seen != null) {
                     String[] parts = seen.split(" ");
                     out.add(new MarkerView(key, parts[0], Integer.parseInt(parts[1]), Integer.parseInt(parts[2]),
