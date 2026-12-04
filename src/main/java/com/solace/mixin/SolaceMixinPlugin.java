@@ -141,6 +141,10 @@ public final class SolaceMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith(".DynamicFpsLoadingMixin")) {
             return ClientPerformancePatches.dynamicFpsLoading();
         }
+        if (mixinClassName.endsWith(".EmbeddiumControlElementMixin")) {
+            // Emberbium's ControlElement has no style field; a missing @Shadow would crash the video settings screen
+            return hasField("me/jellysquid/mods/sodium/client/gui/options/control/ControlElement.class", "style");
+        }
         if (mixinClassName.endsWith(".EmbeddiumGraphStatsMixin")) {
             return Boolean.getBoolean("solace.graphStats");
         }
@@ -235,6 +239,16 @@ public final class SolaceMixinPlugin implements IMixinConfigPlugin {
     private static boolean hasClass(String resource) {
         try (java.io.InputStream in = org.spongepowered.asm.service.MixinService.getService().getResourceAsStream(resource)) {
             return in != null;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+    private static boolean hasField(String resource, String field) {
+        try (java.io.InputStream in = org.spongepowered.asm.service.MixinService.getService().getResourceAsStream(resource)) {
+            if (in == null) return false;
+            ClassNode node = new ClassNode();
+            new org.objectweb.asm.ClassReader(in).accept(node, org.objectweb.asm.ClassReader.SKIP_CODE);
+            return node.fields.stream().anyMatch(f -> f.name.equals(field));
         } catch (Exception e) {
             return false;
         }

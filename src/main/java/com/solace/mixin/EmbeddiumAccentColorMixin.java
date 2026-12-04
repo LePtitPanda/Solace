@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
         "org.embeddedt.embeddium.gui.frame.OptionPageFrame"
 }, remap = false)
 public abstract class EmbeddiumAccentColorMixin {
-    @ModifyConstant(method = "*", constant = @Constant(intValue = 0xFFCF7CB6), require = 0, remap = false)
+    @ModifyConstant(method = "*", constant = {@Constant(intValue = 0xFFCF7CB6), @Constant(intValue = 0xFF679BF5)}, require = 0, remap = false)
     private int solace$goldAccent(int original) {
         return WorldCreationThemeRenderer.LIGHT;
     }

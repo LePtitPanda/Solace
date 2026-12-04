@@ -7,7 +7,9 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 
 @Mixin(targets = "org.embeddedt.embeddium.gui.EmbeddiumVideoOptionsScreen", priority = 1500, remap = false)
 public abstract class EmbeddiumVideoOptionsScreenMixin {
-    @ModifyConstant(method = "m_280273_", constant = @Constant(intValue = -3179338), remap = false)
+    // Embeddium and Emberbium tint the logo with their own accent; cosmetic, so never fatal
+    @ModifyConstant(method = "m_280273_", constant = {@Constant(intValue = -3179338), @Constant(intValue = 0xFF679BF5)},
+            require = 0, remap = false)
     private int solace$useGoldLogoTint(int original) {
         return WorldCreationThemeRenderer.LIGHT;
     }
