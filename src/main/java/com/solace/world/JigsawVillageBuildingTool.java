@@ -55,14 +55,36 @@ public final class JigsawVillageBuildingTool {
     }
 
     public static void end(List<PoolElementStructurePiece> pieces) {
+        syncSession(pieces);
         Session session = ACTIVE_SESSION.get();
         if (session == null) {
             return;
         }
 
-        session.reconcile(pieces);
         session.logSummary();
         ACTIVE_SESSION.remove();
+    }
+
+    /**
+     * Placer path: the session and counts come from the placer's own piece list (start piece first),
+     * not from thread-local state or the piece constructor hook. FastChunkGen broke those; this doesn't care.
+     */
+    public static List<StructurePoolElement> filterCandidates(List<StructurePoolElement> candidates, List<?> pieces) {
+        syncSession(pieces);
+        return filterCandidates(candidates);
+    }
+
+    private static void syncSession(List<?> pieces) {
+        if (pieces.isEmpty() || !(pieces.get(0) instanceof PoolElementStructurePiece start)) {
+            return;
+        }
+        Optional<ResourceLocation> startTemplate = templateId(start.getElement());
+        if (startTemplate.isEmpty() || !isPlainsVillageStart(startTemplate.get())) {
+            // Another structure's placer: never let a village session leak into it.
+            ACTIVE_SESSION.remove();
+            return;
+        }
+        activateSession(start, startTemplate.get()).reconcile(pieces);
     }
 
     public static List<StructurePoolElement> filterCandidates(List<StructurePoolElement> candidates) {
