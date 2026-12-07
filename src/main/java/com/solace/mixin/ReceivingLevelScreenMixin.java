@@ -29,6 +29,8 @@ public abstract class ReceivingLevelScreenMixin extends Screen {
         Minecraft minecraft = Minecraft.getInstance();
         ResourceLocation dimension = minecraft.level == null ? OVERWORLD : minecraft.level.dimension().location();
         DimensionLoadingScreenConfig.Entry config = DimensionLoadingScreenConfig.get(dimension);
+        // The dream has no entry of its own: use the overworld look, as the intro hold screen does, not vanilla dirt.
+        if (config == null && com.solace.world.DreamDimension.ID.equals(dimension)) config = DimensionLoadingScreenConfig.get(OVERWORLD);
         if (DimensionLoadingScreenRenderer.render((Screen) (Object) this, graphics, config, null, LOADING_TERRAIN)) {
             ci.cancel();
         }

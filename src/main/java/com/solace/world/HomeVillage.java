@@ -26,6 +26,8 @@ public final class HomeVillage {
     private static final ResourceLocation PRISON_CENTRE =
             new ResourceLocation("minecraft", "village/plains/town_centers/plains_meeting_point_2");
     private static final ResourceLocation SLEEPING_BAG = new ResourceLocation("comforts", "sleeping_bag_gray");
+    private static final ResourceLocation GUARD = new ResourceLocation("guardvillagers", "guard");
+    private static final String PRISON_GUARD_POOL = "astralis:village/prison_guard";
 
     private HomeVillage() {
     }
@@ -58,6 +60,16 @@ public final class HomeVillage {
         }
     }
 
+    /** New world: the first spawn is the prison sleeping bag found at load, not vanilla's pick. False if there is none. */
+    public static boolean keepPrisonSpawn(ServerLevel level, net.minecraft.world.level.storage.ServerLevelData settings) {
+        if (!level.dimension().equals(ServerLevel.OVERWORLD)) return false;
+        BlockPos bag = prisonSleepingBag(level);
+        if (bag == null) return false;
+        settings.setSpawn(bag, 0.0F);
+        LOGGER.info("[Solace] New world spawn set to the prison sleeping bag at {} {} {}.", bag.getX(), bag.getY(), bag.getZ());
+        return true;
+    }
+
     /** The home village found at world load, or null if none was found. Never searches. */
     public static BlockPos homeVillage(ServerLevel overworld) {
         return data(overworld).homeVillage(LOCATOR_VERSION);
@@ -79,6 +91,7 @@ public final class HomeVillage {
             return; // retried at the next login
         }
         clearCentre(overworld, data);
+        ensureCellGuard(overworld);
         IntroHold.hold(player);
         player.teleportTo(overworld, bag.getX() + 0.5, bag.getY() + 0.6, bag.getZ() + 0.5, player.getYRot(), player.getXRot());
         data.setPlaced(player.getUUID());
@@ -124,6 +137,45 @@ public final class HomeVillage {
         }
         LOGGER.info("[Solace] Cleared {} stray blocks from the village square.", cleared);
         data.setCentreCleared();
+    }
+
+    /**
+     * The cell guard comes from a one-entity jigsaw piece, which some worlds lose (the piece isn't placed or the
+     * guard walks off). On a player's first placement a guard is made to stand at the jigsaw's spot, and is pinned
+     * there with Guard Villagers' own patrol point.
+     */
+    private static void ensureCellGuard(ServerLevel overworld) {
+        BlockPos home = homeVillage(overworld);
+        var piece = home == null ? null : VillageBuildingLocator.findPiece(overworld, home, PRISON_CENTRE);
+        var template = overworld.getStructureManager().get(PRISON_CENTRE).orElse(null);
+        var guardType = net.minecraft.world.entity.EntityType.byString(GUARD.toString()).orElse(null);
+        if (piece == null || template == null || guardType == null) return;
+        var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings().setRotation(piece.getRotation());
+        BlockPos spot = null;
+        for (var info : template.filterBlocks(piece.getPosition(), settings, net.minecraft.world.level.block.Blocks.JIGSAW)) {
+            if (info.nbt() != null && PRISON_GUARD_POOL.equals(info.nbt().getString("pool"))) spot = info.pos().above();
+        }
+        if (spot == null) return;
+        if (!overworld.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(spot))) {
+            LOGGER.warn("[Solace] Cell guard check skipped: entities at {} not loaded yet.", spot);
+            return;
+        }
+        var around = new net.minecraft.world.phys.AABB(spot).inflate(2.5);
+        if (!overworld.getEntities(guardType, around, e -> true).isEmpty()) return;
+        var guard = guardType.create(overworld);
+        if (!(guard instanceof net.minecraft.world.entity.Mob mob)) return;
+        mob.moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, overworld.random.nextFloat() * 360F, 0F);
+        mob.finalizeSpawn(overworld, overworld.getCurrentDifficultyAt(spot), net.minecraft.world.entity.MobSpawnType.STRUCTURE, null, null);
+        mob.setPersistenceRequired();
+        // Guard Villagers' patrol point keeps him in the cell; written through NBT to avoid a compile dependency.
+        var tag = mob.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        tag.putInt("PatrolPosX", spot.getX());
+        tag.putInt("PatrolPosY", spot.getY());
+        tag.putInt("PatrolPosZ", spot.getZ());
+        tag.putBoolean("Patrolling", true);
+        mob.load(tag);
+        overworld.addFreshEntity(mob);
+        LOGGER.info("[Solace] Placed the cell guard at {}.", spot);
     }
 
     private static BlockPos prisonSleepingBag(ServerLevel overworld) {

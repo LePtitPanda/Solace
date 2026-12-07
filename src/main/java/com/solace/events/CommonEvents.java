@@ -8,6 +8,7 @@ import com.mojang.logging.LogUtils;
 import com.solace.compat.GulingSentinelProofSupport;
 import com.solace.compat.IntegratedApiLocatorShutdownSupport;
 import com.solace.compat.InstrumentCockroachBandSupport;
+import com.solace.compat.PreserverPlacedBlockSupport;
 import com.solace.config.EnchantingReworkConfig;
 import com.solace.config.PerformanceConfig;
 import com.solace.loot.LootEditorConfig;
@@ -44,6 +45,7 @@ import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
@@ -68,6 +70,32 @@ public final class CommonEvents {
         if (event.getLevel() instanceof ServerLevel level) {
             ServerWorkScheduler.registerLevel(level);
             HomeVillage.onOverworldLoad(level);
+        }
+    }
+
+    /**
+     * A new world's spawn is chosen after the overworld's Load event, so vanilla would undo the move to the prison
+     * made at load and the first player would join near 0,0. Keep the prison as the first spawn instead.
+     */
+    @SubscribeEvent
+    public static void onCreateSpawnPosition(LevelEvent.CreateSpawnPosition event) {
+        if (event.getLevel() instanceof ServerLevel level && HomeVillage.keepPrisonSpawn(level, event.getSettings())) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** Survival placements a Stone Preserver cannot see would become unbreakable there; see PreserverPlacedBlockSupport. */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void onBlockPlaced(BlockEvent.EntityPlaceEvent event) {
+        if (!(event.getLevel() instanceof ServerLevel level)
+                || !(event.getEntity() instanceof net.minecraft.world.entity.player.Player player)
+                || player.getAbilities().instabuild || !ModList.get().isLoaded("dungeonnowloading")) {
+            return;
+        }
+        if (event instanceof BlockEvent.EntityMultiPlaceEvent multi) {
+            multi.getReplacedBlockSnapshots().forEach(s -> PreserverPlacedBlockSupport.markPlaced(level, s.getPos()));
+        } else {
+            PreserverPlacedBlockSupport.markPlaced(level, event.getPos());
         }
     }
 
