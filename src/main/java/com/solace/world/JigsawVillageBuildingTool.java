@@ -66,7 +66,7 @@ public final class JigsawVillageBuildingTool {
     }
 
     /**
-     * Placer path: the session and counts come from the placer's own piece list (start piece first),
+     * Placer/generator path: the session and counts come from the generator's own piece list (start piece first),
      * not from thread-local state or the piece constructor hook. FastChunkGen broke those; this doesn't care.
      */
     public static List<StructurePoolElement> filterCandidates(List<StructurePoolElement> candidates, List<?> pieces) {

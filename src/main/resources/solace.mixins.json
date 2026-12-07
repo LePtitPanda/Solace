@@ -60,7 +60,7 @@
     "PreserverDoorCompatibilityMixin",
     "JigsawPlacementMixin",
     "JigsawPlacementPlacerMixin",
-    "LithostitchedTemplatesMixin",
+    "LithostitchedPoolGeneratorMixin",
     "LootDataManagerMixin",
     "LootContextRandomAccessor",
     "LootTableMixin",
