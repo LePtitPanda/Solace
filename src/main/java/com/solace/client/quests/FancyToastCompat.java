@@ -25,7 +25,7 @@ final class FancyToastCompat {
         ItemStack icon = new ItemStack(item == null || item == Items.AIR ? Items.WRITABLE_BOOK : item);
         QuestType type = QuestType.QUEST;
         FancyToasts fancy = FancyToasts.getInstance();
-        fancy.getToastManager().add(new QuestDisplay(List.of(icon), toast.subtitle(), Component.empty(), toast.title(),
+        fancy.getFancyToastManager().add(new QuestDisplay(List.of(icon), toast.subtitle(), Component.empty(), toast.title(),
                 type.getTitleColor(), type.getDescriptionColor(), type.getConventionalType(), type),
                 fancy.getConfigManager().getToastConfigData().getSoundIdByQuestType(type), null);
     }

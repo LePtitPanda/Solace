@@ -4,7 +4,9 @@ var Handle = Java.type('org.objectweb.asm.Handle');
 
 var RENAMES = {
     'com/github/L_Ender/cataclysm/items/Dungeon_Eye/DungeonEyeItem': 'com/github/L_Ender/cataclysm/items/DungeonEyeItem',
-    'com/github/L_Ender/cataclysm/entity/effect/Boltstrike_Entity': 'com/github/L_Ender/cataclysm/entity/effect/Bolt_strike_Entity'
+    'com/github/L_Ender/cataclysm/entity/effect/Boltstrike_Entity': 'com/github/L_Ender/cataclysm/entity/effect/Bolt_strike_Entity',
+    // Iron's Spells 3.16 moved the Dead King goal into a goals package.
+    'io/redspace/ironsspellbooks/entity/mobs/dead_king_boss/DeadKingAnimatedWarlockAttackGoal': 'io/redspace/ironsspellbooks/entity/mobs/dead_king_boss/goals/DeadKingAnimatedWarlockAttackGoal'
 };
 
 function replaceText(text) {
@@ -52,7 +54,7 @@ function patchInvokeDynamic(node) {
 
 function patchClass(label) {
     return function(classNode) {
-        ASMAPI.log('INFO', '[Solace] Patching TravelOptics Cataclysm references in ' + label);
+        ASMAPI.log('INFO', '[Solace] Patching TravelOptics moved class references in ' + label);
 
         classNode.superName = replaceText(classNode.superName);
         classNode.signature = replaceText(classNode.signature);
@@ -100,7 +102,7 @@ function patchClass(label) {
             }
         });
 
-        ASMAPI.log('INFO', '[Solace] Patched TravelOptics Cataclysm references in ' + label);
+        ASMAPI.log('INFO', '[Solace] Patched TravelOptics moved class references in ' + label);
         return classNode;
     };
 }
@@ -122,6 +124,10 @@ function initializeCoreMod() {
         'PatchTravelOpticsEternalMaelstromCataclysmNames': {
             'target': { 'type': 'CLASS', 'name': 'com.gametechbc.traveloptics.entity.projectiles.aqua_trident.EternalMaelstromTridentEntity' },
             'transformer': patchClass('EternalMaelstromTridentEntity')
+        },
+        'PatchTravelOpticsEnragedDeadKingGoal': {
+            'target': { 'type': 'CLASS', 'name': 'com.gametechbc.traveloptics.entity.mobs.EnragedDeadKingBoss' },
+            'transformer': patchClass('EnragedDeadKingBoss')
         }
     };
 }

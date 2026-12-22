@@ -1,5 +1,7 @@
 {
   "ForgeFragmentumFix": "coremods/fragmentum_modlist_fix.js",
   "MidnightConfigConcurrencyFix": "coremods/midnight_config_concurrency_fix.js",
-  "TravelOpticsCataclysmCompat": "coremods/traveloptics_cataclysm_compat.js"
+  "TravelOpticsCataclysmCompat": "coremods/traveloptics_cataclysm_compat.js",
+  "DifficultRaidsCompat": "coremods/difficultraids_compat.js",
+  "PetrolparkJeiCompat": "coremods/petrolpark_jei_compat.js"
 }

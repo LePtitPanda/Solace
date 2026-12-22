@@ -50,6 +50,9 @@ public final class SolaceMixinPlugin implements IMixinConfigPlugin {
     @Override public String getRefMapperConfig() { return null; }
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.endsWith(".PetrolparkJeiPluginMixin")) {
+            return hasClass("com/petrolpark/compat/jei/PetrolparkJEI.class");
+        }
         if (mixinClassName.endsWith(".FastBenchRecipeLockMixin")) {
             return hasClass("dev/shadowsoffire/fastbench/util/FastBenchUtil.class");
         }
