@@ -86,6 +86,7 @@ dependencies {
     compileOnly files('../mods/terrain_slabs-forge-3.1.1.jar')
     compileOnly files('../mods/modernworldcreation_forge_2.0.2_MC_1.20.1.jar')
     compileOnly files('../mods/cherishedworlds-forge-6.1.7+1.20.1.jar')
+    compileOnly files('../mods/emberlens-mc1.20.1-1.8.14.jar')
     // the pack ships Emberbium (an Embeddium fork with the same packages) since 2026-12-04
     compileOnly files('../mods/emberbium-0.3.32-beta.127-mc1.20.1.jar')
     compileOnly files('../mods/elixirum-forge-1.20.1-0.12.1.jar')

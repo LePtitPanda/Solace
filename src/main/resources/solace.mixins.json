@@ -153,6 +153,7 @@
     "AbstractButtonMixin",
     "AbstractSliderButtonMixin",
     "OculusShaderToggleMixin",
+    "DreamShaderDimensionMixin",
     "FancyMenuButtonElementMixin",
     "FancyMenuNativeVideoBackgroundMixin",
     "FancyMenuEarlyVideoAudioMixin",
