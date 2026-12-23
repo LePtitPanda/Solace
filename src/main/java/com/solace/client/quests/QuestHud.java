@@ -8,6 +8,7 @@ import com.solace.client.gui.WorldCreationThemeRenderer;
 import com.solace.quests.network.Views.MarkerView;
 import com.solace.quests.network.Views.ObjectiveView;
 import com.solace.quests.network.Views.QuestView;
+import com.solace.world.DreamDimension;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.Minecraft;
@@ -36,7 +37,7 @@ public final class QuestHud {
         Minecraft minecraft = Minecraft.getInstance();
         QuestClientConfig config = QuestClientConfig.get();
         if (!config.hud || minecraft.options.hideGui || minecraft.player == null
-                || minecraft.screen != null) {
+                || minecraft.screen != null || DreamDimension.isDream(minecraft.player.level())) {
             return;
         }
         Font font = minecraft.font;
