@@ -58,6 +58,7 @@ public class Solace {
         MinecraftForge.EVENT_BUS.register(com.solace.world.DreamDimension.class);
         MinecraftForge.EVENT_BUS.register(com.solace.world.IntroHold.class);
         MinecraftForge.EVENT_BUS.register(com.solace.world.Shackles.class);
+        com.solace.compat.SpellTotem.register();
         updateCraftPresenceConfig();
     }
 

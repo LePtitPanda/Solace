@@ -31,11 +31,12 @@ import net.minecraftforge.registries.ForgeRegistries;
  * attack blocked), {@code sheep_led_home} (a sheep on the player's lead brought into the home village), {@code sheep_handed}
  * (such a sheep's lead given to a shepherd), {@code fish_caught}
  * (fish caught with a rod), {@code village_harvest} (ripe wheat cut in the home village), {@code combat_roll} (Combat Roll), {@code spell_inscribed} and
- * {@code sound_hit} (Iron's Spellbooks, Sound school damage).
+ * {@code sound_hit} (Iron's Spellbooks, Sound school damage). {@link com.solace.compat.SpellTotem} fires
+ * {@code magic_essence_made} and {@code totem_awake}, {@link com.solace.mixin.SoulFurnaceQuestMixin} {@code furnace_fueled}.
  */
 public final class CustomObjectiveHooks {
     private static final ResourceLocation DUMMY = new ResourceLocation("dummmmmmy", "target_dummy");
-    private static final ResourceLocation SOUND_SCHOOL = new ResourceLocation("alshanex_familiars", "sound");
+    private static final ResourceLocation MUSIC_BOLT = new ResourceLocation("alshanex_familiars", "music_bolt");
     private static final String LED_HOME_TAG = "solace_led_home";
 
     private CustomObjectiveHooks() {
@@ -202,9 +203,18 @@ public final class CustomObjectiveHooks {
         public static void onSpellDamage(io.redspace.ironsspellbooks.api.events.SpellDamageEvent event) {
             var source = event.getSpellDamageSource();
             if (source.getEntity() instanceof ServerPlayer player && source.spell() != null
-                    && SOUND_SCHOOL.equals(source.spell().getSchoolType().getId())) {
+                    && isSound(source.spell())) {
+                if (ModList.get().isLoaded("curios")) com.solace.compat.SpellTotem.onSoundHit(player);
                 QuestApi.fire(player, "sound_hit", 1);
             }
+        }
+
+        /**
+         * The Sound school's id has changed mods before (now {@code familiarslib:sound}), and a spell falls back to
+         * another school when its own is unknown, so the old man's spell also counts by name.
+         */
+        private static boolean isSound(io.redspace.ironsspellbooks.api.spells.AbstractSpell spell) {
+            return spell.getSchoolType().getId().getPath().equals("sound") || MUSIC_BOLT.equals(spell.getSpellResource());
         }
 
         private Spells() {
