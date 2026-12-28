@@ -15,7 +15,7 @@ Related: [EDITOR.md](EDITOR.md) (web editor), [KUBEJS.md](KUBEJS.md) (scripting)
 | Loose: `config/solace/quests/<namespace>/<kind>/…` | `<namespace>:village/first_steps` |
 
 `<kind>` is one of `chapters`, `quests`, `dialogues`, `npcs`, `factions`, `markers`, `loot`,
-`recipe_locks`, `trades`, `block_locks`. The id always
+`recipe_locks`, `trades`, `block_locks`, `quest_items`, `quest_blocks`. The id always
 comes from the location; an `id` field is ignored with a warning.
 
 **Loose files win** over a datapack file with the same id. A loose file containing only
@@ -455,6 +455,29 @@ The server never fills the result slot for a locked offer, whatever the client s
 
 While locked, right-clicking the block does nothing for that player (the item in hand still works, so
 blocks can be placed against it) and it does not count for `solace:interact_block`. Breaking is not locked.
+
+## Quest blocks — `quest_blocks/*.json`
+
+Blocks a quest needs and a player could lose for good.
+
+```json
+{ "block": "companions:soul_furnace_block", "message": "It needs a stone pickaxe.",
+  "until": { "type": "solace:quest_state", "quest": "astralis:c1/cleric/cl1_what_the_old_man_hid", "state": "completed" } }
+```
+
+| Field | Default | Meaning |
+|-------|---------|---------|
+| `block` | required | block id or `#tag` |
+| `until` | required | condition on the player; once it holds, the block behaves normally for them |
+| `message` | none | text shown on the action bar when a broken block mends |
+
+Broken without dropping (wrong tool, or block drops turned off), the block mends itself in its place after two
+seconds, with its data but not the items it held, since those fell out. If something else was placed there, it drops as an item. While
+any player in the dimension still needs it, explosions and mobs do not destroy it. Broken with the right tool it drops as usual, and
+in creative mode it just breaks. Single blocks only: not doors, beds or other blocks made of two halves.
+
+For a story block, usually add two more files: a recipe lock so that it cannot be crafted yet, and a `quest_items` entry
+so that a Shrine hands back the item if the player loses it after picking it up.
 
 ## Faction — `factions/*.json`
 
