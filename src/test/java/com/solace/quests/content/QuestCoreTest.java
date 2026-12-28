@@ -642,11 +642,17 @@ class QuestCoreTest {
                         {"block":"#minecraft:signs","message":"Notices for villagers only.",
                          "unlock_when":{"type":"solace:flag","flag":"c1.trading_open"}}""",
                 "block_locks", "no_unlock", """
-                        {"block":"minecraft:lectern"}"""),
+                        {"block":"minecraft:lectern"}""",
+                "quest_blocks", "altar", """
+                        {"block":"minecraft:lodestone","until":{"type":"solace:flag","flag":"altar.done"}}""",
+                "quest_blocks", "no_until", """
+                        {"block":"minecraft:lodestone"}"""),
                 QuestContent.EMPTY, null);
         List<Problem> errors = content.problems.stream().filter(Problem::error).toList();
-        assertEquals(1, errors.size(), errors.toString());
-        assertTrue(errors.get(0).path().contains("unlock_when"), errors.toString());
+        assertEquals(2, errors.size(), errors.toString());
+        assertTrue(errors.stream().anyMatch(error -> error.path().contains("unlock_when")), errors.toString());
+        assertTrue(errors.stream().anyMatch(error -> error.path().contains("until")), errors.toString());
+        assertEquals(java.util.Set.of(id("altar")), content.questBlocks.keySet());
         assertTrue(content.blockLocks.get(id("notice_board")).block().tag());
         assertTrue(content.blockLocks.get(id("notice_board")).message() != null);
         assertTrue(content.tradeLocks.get(id("distrusted")).all());

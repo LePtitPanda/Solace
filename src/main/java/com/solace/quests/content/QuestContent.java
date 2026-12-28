@@ -16,7 +16,7 @@ import java.util.TreeMap;
 /** One immutable snapshot of all loaded quest content. Swapped atomically on reload. */
 public final class QuestContent {
     public static final List<String> KINDS = List.of("chapters", "quests", "dialogues", "npcs", "factions", "markers",
-            "loot", "recipe_locks", "trades", "block_locks", "knowledge", "quest_items");
+            "loot", "recipe_locks", "trades", "block_locks", "knowledge", "quest_items", "quest_blocks");
     public static final QuestContent EMPTY = new QuestContent(Map.of(), List.of());
     public static volatile QuestContent current = EMPTY;
 
@@ -42,6 +42,7 @@ public final class QuestContent {
     public final Map<ResourceLocation, Locks.BlockLock> blockLocks = new TreeMap<>();
     public final Map<ResourceLocation, Locks.Knowledge> knowledge = new TreeMap<>();
     public final Map<ResourceLocation, Locks.QuestItem> questItems = new TreeMap<>();
+    public final Map<ResourceLocation, Locks.QuestBlock> questBlocks = new TreeMap<>();
     /** Highest priority first. */
     public final List<NpcBinding> bindings = new ArrayList<>();
     public final List<Quest> autoStart = new ArrayList<>();
@@ -80,6 +81,8 @@ public final class QuestContent {
                 knowledge.put(book.id(), book);
             } else if (entry.definition instanceof Locks.QuestItem item) {
                 questItems.put(item.id(), item);
+            } else if (entry.definition instanceof Locks.QuestBlock block) {
+                questBlocks.put(block.id(), block);
             }
         }
         entries.forEach((key, entry) -> {
@@ -114,6 +117,7 @@ public final class QuestContent {
             case "block_locks" -> Locks.blockLock(key.id(), in);
             case "knowledge" -> Locks.knowledge(key.id(), in);
             case "quest_items" -> Locks.questItem(key.id(), in);
+            case "quest_blocks" -> Locks.questBlock(key.id(), in);
             default -> QuestParser.markerFile(key.id(), in);
         };
     }

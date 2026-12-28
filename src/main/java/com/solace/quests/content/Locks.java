@@ -142,6 +142,23 @@ public final class Locks {
         return questItem;
     }
 
+    /**
+     * {@code quest_blocks/*.json}: until {@code until} holds for a player, a matching block they break without getting
+     * the item mends itself, and explosions and mobs cannot destroy it. {@code message} is shown when one mends.
+     */
+    public record QuestBlock(ResourceLocation id, Target block, Condition until, Component message) {
+    }
+
+    static QuestBlock questBlock(ResourceLocation id, In in) {
+        QuestBlock questBlock = new QuestBlock(id, in.target("block", "block", true),
+                QuestParser.condition(in, "until"), in.text("message", false));
+        if (questBlock.until() == null) {
+            in.err("until", "a quest block needs \"until\"");
+        }
+        in.done();
+        return questBlock;
+    }
+
     static Knowledge knowledge(ResourceLocation id, In in) {
         List<Target> ponders = new ArrayList<>();
         for (String text : in.strs("ponders")) {
