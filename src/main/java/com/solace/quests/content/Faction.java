@@ -41,6 +41,16 @@ public record Faction(ResourceLocation id, Component name, int color, String ico
         return -1;
     }
 
+    /**
+     * What a rank objective shows as "standing / needed", or null when the rank needs no positive standing.
+     * A finished objective stays full, and an unfinished one never looks full.
+     */
+    public int[] rankProgress(String rankId, int standing, boolean done) {
+        int index = rankIndex(rankId);
+        int needed = index < 0 ? 0 : ranks.get(index).at();
+        return needed <= 1 ? null : new int[]{done ? needed : Math.min(standing, needed - 1), needed};
+    }
+
     /** The lowest standing defenders leave alone: the start of the rank above {@code defendersAttackAt}. */
     public int defendersSafeFrom() {
         return safeFrom(defendersAttackAt);

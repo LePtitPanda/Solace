@@ -189,9 +189,18 @@ public final class QuestSync {
                             && !QuestLogic.needsMet(state, phase, objective);
                     Component pausedText = !paused ? Component.empty()
                             : objective.pausedText() != null ? objective.pausedText() : waitingFor(state, phase, objective);
+                    int count = objective.count();
+                    Faction faction = active && objective.type().equals("solace:faction_rank")
+                            ? ctx.content().factions.get(objective.ref()) : null;
+                    int[] standing = faction == null ? null : faction.rankProgress(objective.name(),
+                            Factions.get(ctx, faction.id()), progress >= count);
+                    if (standing != null) {
+                        progress = standing[0];
+                        count = standing[1];
+                    }
                     objectives.add(new ObjectiveView(objective.id(),
                             objective.text() != null ? objective.text() : describe(objective), objectiveIcon(objective),
-                            progress, objective.count(), objective.optional(), objective.type().equals("solace:checkmark"),
+                            progress, count, objective.optional(), objective.type().equals("solace:checkmark"),
                             !objective.needs().isEmpty() || children.contains(objective.id()), paused, pausedText));
                 }
             }

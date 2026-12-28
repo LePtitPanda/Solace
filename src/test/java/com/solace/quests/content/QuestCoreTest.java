@@ -21,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -392,6 +393,18 @@ class QuestCoreTest {
         ctx.data.reputation.put(id("wardens"), 80);
         QuestLogic.evaluate(ctx, QUIET);
         assertEquals(View.COMPLETED, QuestLogic.view(ctx, trusted), "rank objective completes by itself");
+    }
+
+    @Test
+    void rankObjectiveShowsStandingOutOfNeeded() {
+        Faction faction = new Faction(id("f"), null, 0, null, -100, -200, 200, List.of(
+                new Faction.Rank("low", null, -200), new Faction.Rank("accepted", null, 30)), List.of(), false, 0,
+                null, null, null);
+        assertArrayEquals(new int[]{15, 30}, faction.rankProgress("accepted", 15, false));
+        assertArrayEquals(new int[]{-20, 30}, faction.rankProgress("accepted", -20, false));
+        assertArrayEquals(new int[]{29, 30}, faction.rankProgress("accepted", 40, false), "not done never looks full");
+        assertArrayEquals(new int[]{30, 30}, faction.rankProgress("accepted", 12, true), "done stays full");
+        assertNull(faction.rankProgress("low", 0, false));
     }
 
     @Test

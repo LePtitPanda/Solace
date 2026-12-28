@@ -166,7 +166,7 @@ player is in the area. Mark it `optional` if it should only gate other objective
 | `solace:dialogue_node` | `dialogue`, `node` | that dialogue node is reached |
 | `solace:advancement` | `advancement` | the player has the advancement |
 | `solace:reputation` | `faction`, `min` | standing is at least `min` |
-| `solace:faction_rank` | `faction`, `rank` | standing is at that rank or higher |
+| `solace:faction_rank` | `faction`, `rank` | standing is at that rank or higher; while the quest runs, the player sees their standing out of the one needed ("15/30") |
 | `solace:condition` | `when` (required) | the condition becomes true |
 | `solace:while` | `when` (required) | **live**: done while the condition holds, undone when it stops holding |
 | `solace:group` | `of` (objective ids of this phase), `count` (default all) | `count` of the listed objectives are done ("8 of 12"). Make the children `optional` so only the group is required. |
