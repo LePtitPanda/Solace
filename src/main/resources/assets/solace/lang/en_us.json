@@ -33,5 +33,9 @@
   "item.solace.guildmaster_spawn_egg": "Guildmaster Spawn Egg",
   "item.solace.knowledge_book": "Knowledge Book",
   "item.solace.knowledge_book.desc": "Read it to learn how these things work.",
-  "effect.solace.shackled": "Shackled"
+  "effect.solace.shackled": "Shackled",
+  "screen.solace.fill_first": "Fill First",
+  "screen.solace.fill_first.inventory": "Inventory",
+  "screen.solace.fill_first.backpack": "Backpack",
+  "screen.solace.fill_first.tip": "Where picked-up items go first. Inventory: the backpack only gets what no longer fits. Backpack: items go into the backpack, except those that stack onto something in your inventory."
 }

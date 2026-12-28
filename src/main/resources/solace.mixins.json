@@ -7,6 +7,7 @@
   "plugin": "com.solace.mixin.SolaceMixinPlugin",
   "mixins": [
     "BetterInventoryBackpackMixin",
+    "BetterInventoryCurioEquipMixin",
     "BetterInventoryGatherMixin",
     "MerchantOrdersOrderRepMixin",
     "MerchantOrdersSaleRepMixin",
@@ -115,6 +116,7 @@
     "PlayerModelShackleMixin",
     "PonderSceneLockMixin",
     "BetterInventoryScreenMixin",
+    "BetterInventorySettingsMixin",
     "LivingEntityRendererChibiMixin",
     "ImmediatelyFastHudBatchingMixin",
     "JustTrialSpawnersModelWrapMixin",
