@@ -1,5 +1,6 @@
 package com.solace.quests.network;
 
+import com.solace.quests.content.BuildingSchematic;
 import com.solace.quests.content.Chapter;
 import com.solace.quests.content.Faction;
 import com.solace.quests.content.Quest;
@@ -297,6 +298,10 @@ public final class QuestSync {
             case "solace:use_item" -> Component.literal("Use ").append(name(target, "item"));
             case "solace:reach_location" -> Component.literal("Reach " + objective.x() + ", " + objective.y() + ", "
                     + objective.z());
+            case "solace:build" -> {
+                BuildingSchematic plan = BuildingSchematic.get(objective.ref());
+                yield Component.literal("Build: ").append(plan == null ? path(objective.ref()) : plan.name());
+            }
             case "solace:find_structure" -> Component.literal("Find ").append(name(target, "structure"));
             case "solace:enter_biome" -> Component.literal("Enter ").append(name(target, "biome"));
             case "solace:enter_dimension" -> Component.literal("Enter ").append(path(objective.ref()));

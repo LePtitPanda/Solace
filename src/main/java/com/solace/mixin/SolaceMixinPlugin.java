@@ -103,6 +103,9 @@ public final class SolaceMixinPlugin implements IMixinConfigPlugin {
                     .anyMatch(mod -> mod.getModId().equals("create") && mod.getVersion().toString().equals("6.0.8"))
                     && PerformanceConfig.isCreateMountedStorageLookupEnabled();
         }
+        if (mixinClassName.contains(".CreateBuildingSchematic")) {
+            return hasClass("com/simibubi/create/content/schematics/SchematicItem.class");
+        }
         if (mixinClassName.endsWith(".EarthWaterChunkScanMixin")) {
             return hasClass("potatowolfie/earth_and_water/EarthWater.class")
                     && PerformanceConfig.isEarthWaterSectionScanEnabled();

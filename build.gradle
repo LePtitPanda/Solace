@@ -128,6 +128,11 @@ dependencies {
     compileOnly files('../mods/gliders-forge-1.2.0.jar')
     compileOnly files('../mods/moremobvariants-forge+1.20.1-1.3.0.1.jar')
     compileOnly files('../mods/ImmediatelyFast-Forge-1.5.7-1.20.4.jar')
+    // Building Schematics; Create ships these two libraries inside its own jar
+    compileOnly files('../mods/create-1.20.1-6.0.8.jar')
+    compileOnly zipTree('../mods/create-1.20.1-6.0.8.jar').matching {
+        include 'META-INF/jarjar/Ponder-*.jar', 'META-INF/jarjar/Registrate-*.jar', 'META-INF/jarjar/flywheel-*.jar'
+    }
     // Solace Quests optional integrations
     compileOnly files('../mods/betterinventory-forge-1.20.1-2.3.0.jar')
     compileOnly files('../mods/diet-forge-2.1.1+1.20.1.jar')

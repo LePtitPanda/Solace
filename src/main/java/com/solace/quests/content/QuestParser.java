@@ -332,6 +332,14 @@ public final class QuestParser {
                 auto = structure == null || in.str("distinct", null) != null ? null
                         : ctx -> ctx.inStructure(structure, piece);
             }
+            case "solace:build" -> {
+                ref = in.id("schematic", true);
+                BuildingSchematic plan = BuildingSchematic.get(ref);
+                if (plan == null && ref != null) {
+                    in.warn("schematic", "no working building schematic \"" + ref + "\"");
+                }
+                count = plan == null ? 1 : plan.spots().size();
+            }
             case "solace:enter_biome" -> {
                 target = in.target("biome", "biome", true);
                 Target biome = target;

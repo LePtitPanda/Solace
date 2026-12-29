@@ -21,6 +21,10 @@
     "chunkguards.RemoveBlockGoalChunkGuardMixin",
     "chunkguards.DynamicGameEventChunkGuardMixin",
     "chunkguards.MapItemChunkGuardMixin",
+    "CreateBuildingSchematicCannonMixin",
+    "CreateBuildingSchematicLoadMixin",
+    "CreateBuildingSchematicPlaceMixin",
+    "CreateBuildingSchematicPrintMixin",
     "CreateMountedStorageLookupMixin",
     "CrashReportPreloadMixin",
     "SystemReportGraphicsMixin",
@@ -108,6 +112,7 @@
     "HorseArmorProtectionMixin"
   ],
   "client": [
+    "CreateBuildingSchematicHologramMixin",
     "PetrolparkJeiPluginMixin",
     "ToastComponentFilterMixin",
     "TitleScreenBackdropMixin",

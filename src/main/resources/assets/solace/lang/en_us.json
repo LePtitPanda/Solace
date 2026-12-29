@@ -31,6 +31,8 @@
   "biome.solace.dream": "Dream",
   "entity.solace.guildmaster": "Guildmaster",
   "item.solace.guildmaster_spawn_egg": "Guildmaster Spawn Egg",
+  "item.solace.building_schematic": "Building Schematic",
+  "item.solace.building_schematic.desc": "Place it, then build what it shows. Placing it again moves it.",
   "item.solace.knowledge_book": "Knowledge Book",
   "item.solace.knowledge_book.desc": "Read it to learn how these things work.",
   "effect.solace.shackled": "Shackled",

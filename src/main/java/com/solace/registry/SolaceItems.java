@@ -1,6 +1,7 @@
 package com.solace.registry;
 
 import com.solace.Solace;
+import com.solace.item.BuildingSchematicItem;
 import com.solace.item.IdentifiedArtifactItem;
 import com.solace.item.WoodenHammerItem;
 import com.solace.item.LootTableEditorItem;
@@ -10,6 +11,7 @@ import net.minecraft.world.item.Rarity;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -42,6 +44,12 @@ public final class SolaceItems {
     public static final RegistryObject<Item> GUILDMASTER_SPAWN_EGG = ITEMS.register(
             "guildmaster_spawn_egg",
             () -> new ForgeSpawnEggItem(SolaceEntities.GUILDMASTER, 0x5E3B26, 0xC9A227, new Item.Properties())
+    );
+
+    /** Null without Create, which draws the hologram. */
+    public static final RegistryObject<Item> BUILDING_SCHEMATIC = !ModList.get().isLoaded("create") ? null : ITEMS.register(
+            "building_schematic",
+            () -> new BuildingSchematicItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON))
     );
 
     @SubscribeEvent

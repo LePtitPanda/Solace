@@ -51,6 +51,7 @@ public final class QuestContentLoader extends SimplePreparableReloadListener<Map
     }
 
     private static QuestContent apply(Map<Key, Raw> files) {
+        BuildingSchematic.clear();
         QuestContent content = QuestContent.build(files, QuestContent.current, QuestContentLoader::exists);
         QuestContent.current = content;
         LOGGER.info("[Solace Quests] Loaded {} chapters, {} quests, {} dialogues, {} npcs, {} factions, {} markers "

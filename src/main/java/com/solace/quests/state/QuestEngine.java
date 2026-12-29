@@ -1,6 +1,7 @@
 package com.solace.quests.state;
 
 import com.mojang.logging.LogUtils;
+import com.solace.item.BuildingSchematicItem;
 import com.solace.quests.api.QuestApi;
 import com.solace.quests.api.QuestEvent;
 import com.solace.quests.content.Dialogue;
@@ -230,6 +231,24 @@ public final class QuestEngine {
                 com.solace.compat.BackpackItems.clear(player, objective.target()::matches, objective.count());
             }
             progress(ctx, entry, have, true, events);
+        }
+        for (Active entry : active(ctx, "solace:build")) {
+            Objective objective = entry.objective();
+            QuestState state = ctx.data().quests.get(entry.quest().id());
+            if (state == null || state.progress.getOrDefault(objective.id(), 0) >= objective.count()
+                    || !whenPasses(ctx, entry)) {
+                continue;
+            }
+            int built = BuildingSchematicItem.built(player, objective.ref());
+            if (built < 0) {
+                continue;
+            }
+            progress(ctx, entry, built, true, events);
+            // Read back: unmet "needs" can hold the objective open, and the plan must stay until it is done.
+            if (state.progress.getOrDefault(objective.id(), 0) >= objective.count()) {
+                com.solace.compat.BackpackItems.clear(player,
+                        stack -> objective.ref().equals(BuildingSchematicItem.id(stack)), Integer.MAX_VALUE);
+            }
         }
         for (Active entry : active(ctx, "solace:reach_location")) {
             Objective objective = entry.objective();

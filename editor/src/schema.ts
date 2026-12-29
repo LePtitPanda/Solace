@@ -140,6 +140,7 @@ export const OBJECTIVES: Record<string, Field[]> = {
   ],
   'solace:find_structure': [f('structure', 'Structure or #tag', 'reg', { reg: 'structures', required: true }),
     f('piece', 'Jigsaw piece template (id, prefix*, or *)', 'text', { advanced: true })],
+  'solace:build': [f('schematic', 'Building schematic id (schematics/ folder)', 'string', { required: true })],
   'solace:enter_dimension': [f('dimension', 'Dimension', 'reg', { reg: 'dimensions', required: true })],
   'solace:enter_biome': [f('biome', 'Biome or #tag', 'reg', { reg: 'biomes', required: true })],
   'solace:dialogue_node': [f('dialogue', 'Dialogue', 'ref', { ref: 'dialogues', required: true }), f('node', 'Node id', 'string', { required: true })],

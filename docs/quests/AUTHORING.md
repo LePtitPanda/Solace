@@ -161,6 +161,7 @@ player is in the area. Mark it `optional` if it should only gate other objective
 | `solace:use_item` | `item` | the player uses it (eats, drinks, right-clicks) |
 | `solace:reach_location` | `dimension`, `pos` `[x,y,z]`, `radius` (default 8) | the player is within `radius` blocks |
 | `solace:find_structure` | `structure` (id or `#tag`), `piece` | the player stands inside a piece of that structure; with `piece`, inside a jigsaw piece whose template matches: a template id (`dungeonnowloading:labyrinth/chamber_of_honour`), a prefix ending in `*` (`dungeonnowloading:labyrinth/rooms/*`) or `*` |
+| `solace:build` | `schematic` (id) | every block of the building is up where the player placed its Building Schematic; the item is then taken. Counts blocks (`42/212`), so `count` is ignored. See [Building Schematics](#building-schematics). |
 | `solace:enter_dimension` | `dimension` | the player is in that dimension |
 | `solace:enter_biome` | `biome` (id or `#tag`) | the player is in that biome |
 | `solace:dialogue_node` | `dialogue`, `node` | that dialogue node is reached |
@@ -176,6 +177,27 @@ player is in the area. Mark it `optional` if it should only gate other objective
 | `solace:hatch` | `entity` | a baby of it appears within 16 blocks of the player without being bred (egg blocks, thrown eggs, mod eggs) |
 | `solace:checkmark` | — | the player clicks it in the quest book (or `/sq check <quest> <objective>`) |
 | `solace:custom` | `handler` (optional) | a script or mod calls `SolaceQuests.progress(...)` (see [KUBEJS.md](KUBEJS.md)), or, with `handler`, a built-in hook fires it for every active objective with that handler: `target_hit_20` / `_30` / `_40` (the player's arrow hits a target block at least that far away), `dummy_hit`, `dummy_crit` (melee on a Dummmmmmy target dummy), `shield_block` (a hostile's attack blocked), `sheep_led_home` (a sheep on the player's lead brought within 32 blocks of the home village), `gift_given` (Thief gift), `combat_roll` (Combat Roll), `spell_inscribed`, `sound_hit` (Iron's Spellbooks, Sound school damage; one of the old man's scrolls is used up by the hit), `furnace_fueled` (the player stands within 8 blocks of a soul furnace that holds a charge), `magic_essence_made` (magic essence or an awakened totem is carried), `totem_awake` (an awakened Rooted Totem is worn or carried) |
+
+### Building Schematics
+
+`solace:building_schematic{Building:"astralis:stable"}` acts like a Create schematic, except that its hologram
+stays while it is in the inventory, it has no edit screen and the Schematic Table refuses it. Give it like any
+item with NBT (reward, loot). The plan is two files in `config/solace/quests/<ns>/schematics/`, which both the
+players and the server need: `<path>.nbt`, a schematic saved with Create, and `<path>.json`:
+
+```json
+{ "name": "Stable", "cannon": false, "accept": { "minecraft:oak_log": "#minecraft:logs" } }
+```
+
+| Field | Meaning |
+|-------|---------|
+| `name` | shown on the item and in the objective |
+| `cannon` | `false`: the Schematicannon and Deployers refuse it (default true) |
+| `accept` | drawn block → the block or `#tag` that also counts there. Other blocks must match exactly. |
+
+Slab halves, log axis and the way stairs face must match. Open gates, water, fence connections and the way
+other blocks face don't matter. The Schematicannon still asks for the exact blocks drawn. `/sq reload` reads the
+files again.
 
 Example with an entity check — only zombies with a custom-data tag count:
 
