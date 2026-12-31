@@ -71,21 +71,6 @@ public final class ClientPerformancePatches {
         return enabled("ambientBiomeCells", SETTINGS.ambientBiomeCells);
     }
 
-    public static boolean xaeroMapWriteBudget() {
-        return enabled("xaeroMapWriteBudget", SETTINGS.xaeroMapWriteBudget);
-    }
-
-    /** Render-thread time Xaero's World Map may spend writing tiles, in ns per elapsed ms. */
-    public static long xaeroMapWriteNanosPerMilli() {
-        double percent = Math.max(0.5D, Math.min(20.0D, SETTINGS.xaeroMapWritePercent));
-        return Math.round(percent * 10_000.0D);
-    }
-
-    /** Chunks Xaero's World Map may re-write per second while updating mapped terrain. */
-    public static int xaeroMapChunksPerSecond() {
-        return Math.max(100, Math.min(3000, SETTINGS.xaeroMapChunksPerSecond));
-    }
-
     public static boolean immediatelyFastHudBatching() {
         return enabled("immediatelyFastHudBatching", SETTINGS.immediatelyFastHudBatching);
     }
@@ -165,9 +150,6 @@ public final class ClientPerformancePatches {
         boolean mergedDrawCommands = true;
         boolean trialSpawnerModelWrap = true;
         boolean ambientBiomeCells = true;
-        boolean xaeroMapWriteBudget = true;
-        double xaeroMapWritePercent = 3.0D;
-        int xaeroMapChunksPerSecond = 500;
         boolean immediatelyFastHudBatching = true;
         double bannerLodDistance = 32.0D;
         boolean speciesHangerBoneLookup = true;

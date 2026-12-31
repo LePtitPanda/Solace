@@ -1,6 +1,6 @@
 # Solace Quests — In-game test checklist
 
-None of the client screens, the dialogue flow, the Thief/Xaero/KubeJS bridges or the editor link
+None of the client screens, the dialogue flow, the Thief/Atlas/KubeJS bridges or the editor link
 have been run in a real game yet. The quest logic, parsing and validation are covered by unit
 tests; this list is for everything else. Report the rows that differ, with `logs/latest.log`.
 
@@ -70,7 +70,7 @@ Replace `@s` with your name where a command wants a player.
 |---|----|--------|
 | E1 | Start `astralis:village/landmark`, track it | The HUD tracker shows an arrow and distance for it; the arrow points toward 0,0 and turns as you turn. |
 | E2 | Look toward 0,0 from within 256 blocks | A thin gold column at the marker. |
-| E3 | (Xaero) Open the minimap and world map | A temporary waypoint "World origin". It is not in your waypoint list after relogging without the quest, and your own waypoints are untouched. |
+| E3 | (Atlas) Open the minimap and world map | A waypoint "World origin" in the group "Solace Quests". It is not in your waypoint list after relogging without the quest, and your own waypoints are untouched. |
 | E4 | `/tp @s 0 80 0` | Quest completes, 50 XP, the marker and waypoint disappear. |
 | E5 | During First Steps' report phase (B6), stand near Marrow | A marker/waypoint "Marrow" at his position, following him every couple of seconds. |
 

@@ -124,9 +124,9 @@ public final class Views {
         }
     }
 
-    /** {@code y == NO_Y} when only the horizontal position is known (located structures). */
+    /** {@code y == NO_Y} when only the horizontal position is known (located structures). {@code kind} picks the map icon. */
     public record MarkerView(String id, String dimension, int x, int y, int z, Component label, String color,
-                             boolean beam) {
+                             String kind, boolean beam) {
         public static final int NO_Y = Integer.MIN_VALUE;
 
         public void write(FriendlyByteBuf buf) {
@@ -137,12 +137,13 @@ public final class Views {
             buf.writeInt(z);
             buf.writeComponent(label);
             buf.writeUtf(color, 32);
+            buf.writeUtf(kind, 32);
             buf.writeBoolean(beam);
         }
 
         public static MarkerView read(FriendlyByteBuf buf) {
             return new MarkerView(buf.readUtf(300), buf.readUtf(256), buf.readInt(), buf.readInt(), buf.readInt(),
-                    buf.readComponent(), buf.readUtf(32), buf.readBoolean());
+                    buf.readComponent(), buf.readUtf(32), buf.readUtf(32), buf.readBoolean());
         }
     }
 

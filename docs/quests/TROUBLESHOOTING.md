@@ -56,7 +56,7 @@ for example `ERROR astralis:village/first_steps (quests) $.phases[1].objectives[
 | `solace:find_structure` never completes | The player must stand inside a piece of the structure, not merely in its chunk. |
 | A `structure` marker never appears | None was found within 64 chunks when the marker first showed. The result is remembered per player. |
 | Villager faction standing does not change | It only updates near villagers (within the faction's `radius`), every few seconds. A reputation effect with no villager nearby does nothing. |
-| No waypoints on Xaero's map | `xaeroWaypoints` is false in `config/solace-quests-client.json`, or the log has "Xaero's Minimap waypoints disabled" (incompatible Xaero version). The HUD arrow still works. |
+| No waypoints on the Atlas map | `mapWaypoints` is false in `config/solace-quests-client.json`, or the log has "Ember's Atlas waypoints disabled" (incompatible Atlas version). The HUD arrow still works. |
 | The book key does nothing | `J` may be bound to something else: Controls → Solace → Open Quest Book. |
 | The log says "Effect chain deeper than 8" | Actions trigger each other in a loop (for example a phase's `on_enter` that sets its own phase). |
 | The log says "solace_quests.dat has schema N but this build only knows M" | The world was last played with a newer Solace. Progress is neither loaded nor overwritten; update Solace. |

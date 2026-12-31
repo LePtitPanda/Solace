@@ -33,7 +33,7 @@ import java.util.function.Supplier;
  * packet that only names what the player wants; the server decides whether it happens.
  */
 public final class QuestNetwork {
-    private static final String PROTOCOL = "4";
+    private static final String PROTOCOL = "5";
     private static final SimpleChannel CHANNEL = NetworkRegistry.ChannelBuilder
             .named(new ResourceLocation(Solace.MOD_ID, "quests"))
             .networkProtocolVersion(() -> PROTOCOL)

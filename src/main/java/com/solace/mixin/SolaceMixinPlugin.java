@@ -50,9 +50,6 @@ public final class SolaceMixinPlugin implements IMixinConfigPlugin {
     @Override public String getRefMapperConfig() { return null; }
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if (mixinClassName.endsWith(".PetrolparkJeiPluginMixin")) {
-            return hasClass("com/petrolpark/compat/jei/PetrolparkJEI.class");
-        }
         if (mixinClassName.endsWith(".FastBenchRecipeLockMixin")) {
             return hasClass("dev/shadowsoffire/fastbench/util/FastBenchUtil.class");
         }
@@ -136,9 +133,6 @@ public final class SolaceMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith(".WitherStormAbsorptionMixin")) {
             return hasClass("nonamecrackers2/witherstormmod/client/renderer/entity/layer/AbsorbtionLayer.class")
                     && ClientPerformancePatches.witherStormAbsorptionSkip();
-        }
-        if (mixinClassName.endsWith(".XaeroMapWriteBudgetMixin")) {
-            return hasClass("xaero/map/MapWriter.class") && ClientPerformancePatches.xaeroMapWriteBudget();
         }
         if (mixinClassName.endsWith(".SubtleEffectsBiomeLookupMixin")) {
             return hasClass("einstein/subtle_effects/ticking/BiomeEffectsManager.class")

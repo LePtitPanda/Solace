@@ -25,7 +25,7 @@ import java.util.UUID;
 
 /**
  * Per-player recipe locks (technique notes). A locked recipe gives no result in the crafting grid and is
- * hidden in JEI/EMI. Unlocked by the flag {@link #flag}, or by the lock's "unlock_when".
+ * hidden in EMI. Unlocked by the flag {@link #flag}, or by the lock's "unlock_when".
  */
 public final class RecipeLocks {
     /** Lock id -> resolved recipe ids, for one content snapshot and one recipe manager. */

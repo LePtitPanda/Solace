@@ -27,7 +27,7 @@ may want to overrule. Each has a recommendation; everything else in this doc fol
 | 3 | **Editor HTTP server.** | JDK built-in `com.sun.net.httpserver` — no library. If the launcher's bundled Java runtime turns out to lack the `jdk.httpserver` module (checked at the start of phase 8), fall back to a ~150-line `ServerSocket` handler. No Netty/Jetty dependency either way. |
 | 4 | **Villager faction scope.** Spec allows one "villagers" faction or per-village. | One faction, standing = average vanilla gossip reputation of villagers within 48 blocks of the player (what Thief itself shows), last value cached while away. Per-village is a v2 item: it needs a village identity that vanilla does not have. |
 | 5 | **Spoilers.** Should the client receive definitions of hidden quests? | No. Hidden quests and locked chapters are sent only once visible to that player. Costs a little sync logic, keeps the book un-datamineable through the packet stream. |
-| 6 | **KubeJS / Thief / Xaero / JEI / EMI** jars added as `compileOnly files('../mods/…')`. | Yes, same as every other Solace compat. Not bundled, not required at runtime. |
+| 6 | **KubeJS / Thief / Atlas / JEI / EMI** jars added as `compileOnly files('../mods/…')`. | Yes, same as every other Solace compat. Not bundled, not required at runtime. |
 
 ---
 
@@ -35,7 +35,7 @@ may want to overrule. Each has a recommendation; everything else in this doc fol
 
 **v1**: chapters, quests, phases, objectives, rewards, conditions, flags/variables, dialogue with
 NPC bindings, quest book, journal, HUD tracker, toasts, factions with Thief/vanilla-gossip bridge,
-markers with Xaero bridge and built-in compass, admin commands, hot reload with per-file
+markers with Ember's Atlas bridge and built-in compass, admin commands, hot reload with per-file
 validation, KubeJS events and custom types, localhost web editor, Blabber migration script.
 
 **v1.x**: JEI/EMI "used in / rewarded by quest" lookups, light editor theme, in-world marker beam
@@ -67,7 +67,7 @@ Server/common code under `com.solace.quests`, client under `com.solace.client.qu
 | `quests.command` | `/solacequests …`. |
 | `quests.editor` | Localhost HTTP server, registry export, file writer. |
 | `quests.compat` | `ThiefCompat`, `KubeJsCompat` (+ plugin), guarded by `ModList.get().isLoaded`. |
-| `client.quests` | Client content/state mirror, `QuestBookScreen`, `JournalScreen`, `DialogueScreen`, `QuestHud`, toasts, keybinds, `XaeroMarkerCompat`, compass fallback. |
+| `client.quests` | Client content/state mirror, `QuestBookScreen`, `JournalScreen`, `DialogueScreen`, `QuestHud`, toasts, keybinds, `AtlasMarkerCompat`, compass fallback. |
 
 **As built (phase 2):** fewer packages than planned — `quests` (`SolaceQuests` wiring and event
 handlers, `QuestCommands`), `quests.content` (definitions, `In` parser, loader), `quests.condition`,
@@ -595,7 +595,7 @@ never sends progress, item stacks, text or commands. Handlers run on the main th
 - **Login**: `ContentSync`, `StateSnapshot`, `Markers`.
 - **Death / respawn / dimension change**: dialogue session closed, NPC released; state is in
   `SavedData` so nothing is copied; snapshot + markers re-sent.
-- **Logout**: session closed, rate-limit bucket dropped, client clears its Xaero origin.
+- **Logout**: session closed, rate-limit bucket dropped, client clears its markers (Atlas's copy is replaced on the next join).
 - **Server restart**: state from `SavedData`; sessions are not persisted.
 - **Reload**: sessions closed, index rebuilt, full re-sync.
 
@@ -637,7 +637,7 @@ relation propagation (§5.8).
 
 ---
 
-## 10. Markers and Xaero
+## 10. Markers and Ember's Atlas
 
 Server side, markers are data: the union of markers from active quests' current phases, tracked
 objectives and dialogue actions, resolved to `(dimension, pos)`. They are recomputed on quest
@@ -645,25 +645,16 @@ state change and on a 2 s timer for moving targets; never per tick, never per fr
 
 Client side:
 
-- **Xaero's Minimap 26.6.0** (verified in the jar): the session is
-  `xaero.hud.minimap.BuiltInHudModules.MINIMAP.getCurrentSession()` (a `MinimapSession`);
-  `getWorldManager().getCustomWaypoints(ResourceLocation origin)` returns an
-  `Int2ObjectMap<Waypoint>` of non-persistent waypoints owned by that origin. Solace uses origin
-  `solace:quests`, fills it with `new Waypoint(x, y, z, name, symbol, WaypointColor, …)` marked
-  temporary, and clears it on logout / marker removal. The jar also has a newer
-  `waypoint.thirdparty.ThirdPartyWaypoints` (`add(String id, Waypoint)`, `remove(String)`,
-  `clear()`), which fits even better; which of the two this version actually renders is the first
-  thing to confirm in phase 6. Either way the player's own waypoint sets and files are never
-  touched.
-- **Xaero's World Map 1.47.0** draws the minimap's waypoints through its own
-  `SupportXaeroMinimap` bridge, so no separate world-map code is expected; to be confirmed in
-  game in phase 6.
-- **Fallback (always available, also with Xaero if enabled in config)**: the HUD tracker shows an
+- **Ember's Atlas 1.2.1** waypoints in the group `Solace Quests`, added through Atlas's own `MarkerStore`
+  because `AtlasClientApi.addWaypoint` takes no icon; every update clears that group and adds the current markers of all dimensions. Atlas
+  saves waypoints to disk, so the first tick after joining also replaces the group. Player waypoints
+  are never touched.
+- **Fallback (always available, also with Atlas if enabled in config)**: the HUD tracker shows an
   arrow + distance for the tracked quest's nearest marker, and markers with `"beam": true` render
   a thin in-world beam within render distance.
 
-All Xaero calls live in `client.quests.XaeroMarkerCompat`, referenced only behind
-`ModList.get().isLoaded("xaerominimap")`.
+All Atlas calls live in `client.quests.AtlasMarkerCompat`, referenced only behind
+`ModList.get().isLoaded("embersatlas")`.
 
 ---
 
@@ -686,7 +677,7 @@ All Xaero calls live in `client.quests.XaeroMarkerCompat`, referenced only behin
   or item portrait on the left. Does not pause the game. Esc sends `DialogueClose`.
 
 Config: `config/solace-quests.json` (server/common: limits, editor enable, timers) and
-`config/solace-quests-client.json` (HUD position, toasts, compass with Xaero), using the existing
+`config/solace-quests-client.json` (HUD position, toasts, compass with Atlas), using the existing
 Gson + atomic-write pattern from `LootEditorConfig`.
 
 ---
@@ -802,7 +793,7 @@ those classes when KubeJS is absent.
 | 3 | Dialogue runtime, NPC bindings, dialogue screen, actions | done, not run in game |
 | 4 | Quest book, journal, HUD tracker, toasts | done, not run in game |
 | 5 | Factions, reputation, gossip bridge, Thief events | done, not run in game |
-| 6 | Markers, Xaero bridge, compass and beam fallback | done, not run in game |
+| 6 | Markers, Atlas bridge, compass and beam fallback | done, not run in game |
 | 7 | Remaining objectives, time limits, KubeJS, Java API | done, not run in game |
 | 8 | Web editor | done; page checked in a browser against a mock of the game API, the real link not run |
 | 9 | Blabber / ArcQuest migration | dropped at the user's request |
@@ -834,9 +825,7 @@ Guides: [AUTHORING.md](AUTHORING.md), [EDITOR.md](EDITOR.md), [KUBEJS.md](KUBEJS
 - **Structure markers**: searched once (64-chunk radius, at most one search per update) and
   remembered per player and dimension, including "not found". The search runs on the server
   thread and can pause the game for a moment the first time.
-- **Xaero**: uses `MinimapWorldManager.getCustomWaypoints(solace:quests)`, which the minimap's
-  waypoint collector draws and never saves. These are not per dimension, so the client lists only
-  the current dimension's markers and rebuilds on dimension change.
+- **Atlas**: waypoints carry their own dimension, so all markers are listed at once.
 - **Editor server** (§1 decision 3, §13.1): written on plain `ServerSocket` rather than
   `com.sun.net.httpserver`. The module is present in the runtimes checked, but whether Forge's
   module layers expose it could not be verified without running the game, and the socket version

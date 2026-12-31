@@ -24,7 +24,7 @@ import java.util.UUID;
 
 /**
  * Works out where a player's quest markers are and tells the client when the list changes.
- * Markers are plain data here; drawing them (Xaero waypoints, compass, beam) is the client's job.
+ * Markers are plain data here; drawing them (Atlas waypoints, compass, beam) is the client's job.
  */
 public final class Markers {
     private static final int LOCATE_RADIUS_CHUNKS = 64;
@@ -88,30 +88,43 @@ public final class Markers {
         int before = out.size();
         addKind(out, ctx, key, marker, label, phase, state, mayLocate);
         // The author's own colour wins; the default "gold" becomes the colour of the marker's kind.
-        String colour = "gold".equals(marker.color()) ? KIND_COLOURS.getOrDefault(marker.kind(), "gold") : marker.color();
+        String colour = "gold".equals(marker.color()) ? defaultColour(marker.kind(), marker.npc()) : marker.color();
         for (int i = before; i < out.size(); i++) {
             MarkerView view = out.get(i);
-            out.set(i, new MarkerView(view.id(), view.dimension(), view.x(), view.y(), view.z(), view.label(), colour, view.beam()));
+            out.set(i, new MarkerView(view.id(), view.dimension(), view.x(), view.y(), view.z(), view.label(), colour,
+                    view.kind(), view.beam()));
         }
     }
 
-    /** Waypoint colour per marker kind: people, village buildings, structures out in the world, places. */
-    private static final Map<String, String> KIND_COLOURS = Map.of("npc", "gold", "building", "aqua",
-            "structure", "purple", "position", "green", "objective", "green", "entity", "red");
+    /** Waypoint colour per marker kind. Among people, the Guildmaster and the guards stand out from the rest. */
+    static String defaultColour(String kind, ResourceLocation npc) {
+        return switch (kind) {
+            case "npc" -> switch (npc.getPath()) {
+                case "guildmaster" -> "blue";
+                case "guard" -> "red";
+                default -> "white";
+            };
+            case "building" -> "aqua";
+            case "structure" -> "purple";
+            case "position", "objective" -> "green";
+            case "entity" -> "red";
+            default -> "gold";
+        };
+    }
 
     private static void addKind(List<MarkerView> out, ServerCtx ctx, String key, Marker marker, Component label,
                                 Phase phase, QuestState state, boolean[] mayLocate) {
         ServerPlayer player = ctx.player;
         switch (marker.kind()) {
             case "position" -> out.add(new MarkerView(key, marker.dimension().toString(), marker.x(), marker.y(),
-                    marker.z(), label, marker.color(), marker.beam()));
+                    marker.z(), label, marker.color(), marker.kind(), marker.beam()));
             case "objective" -> {
                 // Follows a reach_location objective and disappears once it is done.
                 Objective objective = phase == null ? null : phase.objective(marker.objective());
                 if (objective != null && objective.type().equals("solace:reach_location")
                         && state.progress.getOrDefault(objective.id(), 0) < objective.count()) {
                     out.add(new MarkerView(key, objective.ref().toString(), objective.x(), objective.y(),
-                            objective.z(), label, marker.color(), marker.beam()));
+                            objective.z(), label, marker.color(), marker.kind(), marker.beam()));
                 }
             }
             case "structure" -> {
@@ -133,7 +146,7 @@ public final class Markers {
                 if (cached != null && !cached.startsWith("none")) {
                     String[] parts = cached.split(" ");
                     out.add(new MarkerView(key, parts[0], Integer.parseInt(parts[1]), MarkerView.NO_Y,
-                            Integer.parseInt(parts[3]), label, marker.color(), marker.beam()));
+                            Integer.parseInt(parts[3]), label, marker.color(), marker.kind(), marker.beam()));
                 }
             }
             case "building" -> {
@@ -155,7 +168,7 @@ public final class Markers {
                 if (cached != null) {
                     String[] parts = cached.split(" ");
                     out.add(new MarkerView(key, parts[0], Integer.parseInt(parts[1]), Integer.parseInt(parts[2]),
-                            Integer.parseInt(parts[3]), label, marker.color(), marker.beam()));
+                            Integer.parseInt(parts[3]), label, marker.color(), marker.kind(), marker.beam()));
                 }
             }
             case "npc" -> {
@@ -176,14 +189,14 @@ public final class Markers {
                 }
                 if (nearest != null) {
                     out.add(new MarkerView(key, nearest.level().dimension().location().toString(), nearest.getBlockX(),
-                            nearest.getBlockY(), nearest.getBlockZ(), label, marker.color(), marker.beam()));
+                            nearest.getBlockY(), nearest.getBlockZ(), label, marker.color(), marker.kind(), marker.beam()));
                 } else if (!binding.firstMet() || bound) {
                     String seen = bound ? registry.lastSeen(binding.id()) : null;
                     seen = seen != null ? seen : ctx.data().positions.get("npc:" + marker.npc());
                     if (seen != null) {
                         String[] parts = seen.split(" ");
                         out.add(new MarkerView(key, parts[0], Integer.parseInt(parts[1]), Integer.parseInt(parts[2]),
-                                Integer.parseInt(parts[3]), label, marker.color(), marker.beam()));
+                                Integer.parseInt(parts[3]), label, marker.color(), marker.kind(), marker.beam()));
                     }
                 }
             }
@@ -208,7 +221,7 @@ public final class Markers {
                 if (seen != null) {
                     String[] parts = seen.split(" ");
                     out.add(new MarkerView(key, parts[0], Integer.parseInt(parts[1]), Integer.parseInt(parts[2]),
-                            Integer.parseInt(parts[3]), label, marker.color(), marker.beam()));
+                            Integer.parseInt(parts[3]), label, marker.color(), marker.kind(), marker.beam()));
                 }
             }
             default -> {

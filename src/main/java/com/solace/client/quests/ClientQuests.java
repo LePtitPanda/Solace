@@ -31,7 +31,8 @@ public final class ClientQuests {
     public static final Map<ResourceLocation, QuestView> QUESTS = new TreeMap<>();
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static boolean xaeroBroken;
+    private static boolean atlasBroken;
+    private static boolean anchorBroken;
 
     private ClientQuests() {
     }
@@ -57,28 +58,39 @@ public final class ClientQuests {
         refreshWaypoints();
     }
 
-    /** Pushes the markers of the current dimension to Xaero's Minimap, when it is installed. */
+    /** Replaces the quest waypoints in Ember's Atlas, when it is installed. */
     public static void refreshWaypoints() {
-        if (!xaeroBroken && ModList.get().isLoaded("xaerominimap") && QuestClientConfig.get().xaeroWaypoints) {
+        // Atlas saves waypoints: with the option off, the ones from before still have to go.
+        withAtlas(() -> AtlasMarkerCompat.update(QuestClientConfig.get().mapWaypoints ? markers : List.of()));
+    }
+
+    /** Gives the village marker Atlas made its proper name. */
+    public static void nameVillage() {
+        withAtlas(() -> AtlasMarkerCompat.nameVillage());
+    }
+
+    private static void withAtlas(Runnable action) {
+        if (!atlasBroken && ModList.get().isLoaded("embersatlas")) {
             try {
-                XaeroMarkerCompat.update(markers);
+                action.run();
             } catch (RuntimeException | LinkageError exception) {
-                // A different Xaero version must never take the quest UI down with it.
-                xaeroBroken = true;
-                LOGGER.warn("[Solace Quests] Xaero's Minimap waypoints disabled: this Xaero version is not "
+                // A different Atlas version must never take the quest UI down with it.
+                atlasBroken = true;
+                LOGGER.warn("[Solace Quests] Ember's Atlas waypoints disabled: this Atlas version is not "
                         + "compatible. The HUD compass still works.", exception);
             }
         }
     }
 
-    /** See {@link XaeroMarkerCompat#minimapAnchor}; null without a shown Xaero minimap. */
+    /** See {@link AtlasMarkerCompat#minimapAnchor}; null without a shown Atlas minimap. */
     static int[] minimapAnchor(int screenWidth, int screenHeight) {
-        if (xaeroBroken || !ModList.get().isLoaded("xaerominimap")) return null;
+        if (anchorBroken || !ModList.get().isLoaded("embersatlas")) return null;
         try {
-            return XaeroMarkerCompat.minimapAnchor(screenWidth, screenHeight);
-        } catch (RuntimeException | LinkageError exception) {
-            xaeroBroken = true;
-            LOGGER.warn("[Solace Quests] Xaero's Minimap support disabled: this Xaero version is not compatible.", exception);
+            return AtlasMarkerCompat.minimapAnchor(screenWidth, screenHeight);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
+            anchorBroken = true;
+            LOGGER.warn("[Solace Quests] The tracker cannot follow the Ember's Atlas minimap: this Atlas version is "
+                    + "not compatible.", exception);
             return null;
         }
     }
@@ -118,14 +130,16 @@ public final class ClientQuests {
         }
     }
 
-    /** On disconnect: nothing from one world may leak into the next. */
+    /**
+     * On disconnect: nothing from one world may leak into the next. Atlas is left alone here, as it may have closed
+     * this world already; its quest waypoints are replaced on the first tick after joining.
+     */
     public static void clear() {
         chapters = List.of();
         factions = List.of();
         log = List.of();
         markers = List.of();
         QUESTS.clear();
-        refreshWaypoints();
     }
 
     /** Draws an "item:<id>" or "texture:<id>" icon in a 16x16 box. Returns false when there is none. */

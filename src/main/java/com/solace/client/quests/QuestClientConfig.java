@@ -27,8 +27,8 @@ public final class QuestClientConfig {
     public boolean toasts = true;
     /** Arrow and distance to the tracked quest's marker in the HUD tracker. */
     public boolean compass = true;
-    /** Mirror quest markers as temporary Xaero's Minimap waypoints. */
-    public boolean xaeroWaypoints = true;
+    /** Show quest markers as Ember's Atlas waypoints. */
+    public boolean mapWaypoints = true;
     /** In-world beams for markers that ask for one. */
     public boolean beams = true;
     /** Right-clicking this item opens the quest book, e.g. "minecraft:book". Empty = keybind only. */

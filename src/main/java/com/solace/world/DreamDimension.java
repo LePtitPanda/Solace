@@ -17,8 +17,6 @@ import java.util.List;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
-import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -40,7 +38,7 @@ import net.minecraftforge.registries.RegistryObject;
 
 /**
  * The one shared dream dimension (solace:dream). Survival players there can break blocks for no drops,
- * cannot break the floor, cannot place blocks or use buckets, and get Xaero's No Minimap effect.
+ * cannot break the floor, cannot place blocks or use buckets, and see no minimap (config/embersatlas/rules.json).
  * Creative players are exempt, like bedrock.
  */
 public final class DreamDimension {
@@ -51,8 +49,6 @@ public final class DreamDimension {
     public static final RegistryObject<Block> FLOOR = BLOCKS.register("dream_floor", () -> new Block(
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(-1.0F, 3600000.0F).noLootTable()
                     .isValidSpawn((state, level, pos, type) -> false).pushReaction(PushReaction.BLOCK)));
-
-    private static final ResourceLocation NO_MINIMAP = new ResourceLocation("xaerominimap", "no_minimap");
 
     public static void init(IEventBus modBus) {
         BLOCKS.register(modBus);
@@ -156,16 +152,6 @@ public final class DreamDimension {
                 && (player.getY() < -8 || player.getX() * player.getX() + player.getZ() * player.getZ() > 100 * 100)) {
             serverPlayer.teleportTo(serverPlayer.serverLevel(), 0.5, 1, 0.5, player.getYRot(), player.getXRot());
             player.resetFallDistance();
-        }
-        MobEffect noMinimap = ForgeRegistries.MOB_EFFECTS.getValue(NO_MINIMAP);
-        if (noMinimap == null) return;
-        MobEffectInstance current = player.getEffect(noMinimap);
-        if (isDream(player.level())) {
-            if (current == null) {
-                player.addEffect(new MobEffectInstance(noMinimap, MobEffectInstance.INFINITE_DURATION, 0, false, false, false));
-            }
-        } else if (current != null && current.isInfiniteDuration()) {
-            player.removeEffect(noMinimap);
         }
     }
 

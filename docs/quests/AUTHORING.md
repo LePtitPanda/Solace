@@ -563,10 +563,12 @@ object or the id of a `markers/` file. `solace:add_marker` / `solace:remove_mark
 | `objective` | `objective` (id of a `solace:reach_location` objective) | that objective, until it is done. Inline only. |
 | `building` | `building` (template id, e.g. `minecraft:village/plains/houses/plains_temple_4`) | that building in the home village, found once and remembered |
 
-Common: `label` (text; default the quest title), `color` (a Minecraft colour name, default
-`gold`), `beam` (default false: draw an in-world column at the marker).
+Common: `label` (text; default the quest title), `color` (a Minecraft colour name; the default
+`gold` means by kind: Guildmaster blue, guards red, other people white, buildings aqua, structures purple,
+places green, entities red), `beam` (default false: draw an in-world column at the marker).
 
-Markers appear on Xaero's Minimap and World Map as temporary waypoints when Xaero is installed,
+Markers appear on the Ember's Atlas minimap and world map as waypoints when Atlas is installed, with an icon for
+their kind (people, building, structure, objective, entity),
 and always feed the HUD tracker's arrow and distance.
 
 ## Commands
@@ -599,7 +601,7 @@ first and later turn captains on with
 
 Dream dimension `solace:dream`: one shared dimension for every dream. A black superflat floor
 (`solace:dream_floor`, one layer at y 0, so stand at y 1). Black sky with no sun, clouds or fog, and nether-style light.
-Health, hunger and Xaero's minimap are hidden there. For survival players, the floor can't be broken, other blocks
+Health, hunger and the Atlas minimap (`config/embersatlas/rules.json`) are hidden there. For survival players, the floor can't be broken, other blocks
 break with no drops, and no blocks or buckets can be placed. Creative players are exempt from those three rules. Players
 take no damage there (except `/kill` and the void). `/dream [players]` (permission 2) sends players to 0 1 0 in the dream,
 so a quest can use `{"type": "solace:command", "command": "dream @p"}`.
@@ -620,5 +622,5 @@ fails and nothing runs. Example: `{"type": "solace:command", "command":
   `config/solace-quests-client.json`, e.g. `"minecraft:book"`.
 - **HUD tracker**: up to 5 tracked quests. Toggle key is unbound by default. Position and other
   options are in `config/solace-quests-client.json`:
-  `hud`, `hudX`, `hudY` (0–1, set by dragging in Mods → Solace → Config), `toasts`, `compass`, `xaeroWaypoints`,
+  `hud`, `hudX`, `hudY` (0–1, set by dragging in Mods → Solace → Config), `toasts`, `compass`, `mapWaypoints`,
   `beams`, `bookItem`.

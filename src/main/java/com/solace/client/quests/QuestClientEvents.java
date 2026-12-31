@@ -75,11 +75,14 @@ public final class QuestClientEvents {
                 config.hud = !config.hud;
                 config.save();
             }
-            // Xaero's custom waypoints are not per dimension: rebuild them when the player changes world.
+            // Also runs on the first tick after joining: clears quest waypoints Atlas saved last time.
             String dimension = minecraft.player.level().dimension().location().toString();
             if (!dimension.equals(lastDimension)) {
                 lastDimension = dimension;
                 ClientQuests.refreshWaypoints();
+            }
+            if (minecraft.player.tickCount % 20 == 0) {
+                ClientQuests.nameVillage();
             }
         }
 

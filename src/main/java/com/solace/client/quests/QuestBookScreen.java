@@ -76,13 +76,13 @@ public class QuestBookScreen extends Screen {
     private record Line(FormattedCharSequence text, int color, int indent, Runnable click) {
     }
 
-    /** Item slots drawn this frame (quest details), for tooltips and JEI/EMI lookups. */
+    /** Item slots drawn this frame (quest details), for tooltips and EMI lookups. */
     private record ItemSlot(int x, int y, ItemStack stack) {
     }
 
     private final List<ItemSlot> itemSlots = new ArrayList<>();
 
-    /** The required item under the mouse in an open quest book, or empty: JEI and EMI ask this for R/U. */
+    /** The required item under the mouse in an open quest book, or empty: EMI asks this for R/U. */
     public static ItemStack stackAt(net.minecraft.client.gui.screens.Screen screen, double mouseX, double mouseY) {
         if (screen instanceof QuestBookScreen book) {
             for (ItemSlot slot : book.itemSlots) {
@@ -93,7 +93,7 @@ public class QuestBookScreen extends Screen {
     }
 
     /**
-     * JEI and EMI only read keys and clicks on inventory screens, so the book opens their views itself:
+     * EMI only reads keys and clicks on inventory screens, so the book opens their views itself:
      * left click or R shows recipes, right click or U shows uses.
      */
     private boolean showRecipes(double mouseX, double mouseY, boolean uses) {
@@ -101,8 +101,6 @@ public class QuestBookScreen extends Screen {
         if (stack.isEmpty()) return false;
         if (net.minecraftforge.fml.ModList.get().isLoaded("emi")) {
             com.solace.compat.emi.SolaceEmiPlugin.show(stack, uses);
-        } else if (net.minecraftforge.fml.ModList.get().isLoaded("jei")) {
-            com.solace.compat.jei.SolaceJeiPlugin.show(stack, uses);
         } else {
             return false;
         }
@@ -111,7 +109,7 @@ public class QuestBookScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        // shortcut: R/U are the JEI/EMI defaults; a rebound key won't work here.
+        // shortcut: R/U are the EMI defaults; a rebound key won't work here.
         if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_R || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_U) {
             net.minecraft.client.MouseHandler mouse = this.minecraft.mouseHandler;
             double x = mouse.xpos() * this.width / this.minecraft.getWindow().getScreenWidth();
@@ -446,7 +444,7 @@ public class QuestBookScreen extends Screen {
                 wrap(lines, story.copy().withStyle(ChatFormatting.ITALIC), 0xFFAAAAAA, 4, width, null);
             }
         }
-        // Items the objectives ask for, as slots along the bottom: hover for the tooltip, R/U for JEI or EMI.
+        // Items the objectives ask for, as slots along the bottom: hover for the tooltip, R/U for EMI.
         List<ItemStack> items = new ArrayList<>();
         for (ObjectiveView objective : quest.objectives()) {
             String icon = objective.icon();

@@ -113,7 +113,6 @@
   ],
   "client": [
     "CreateBuildingSchematicHologramMixin",
-    "PetrolparkJeiPluginMixin",
     "ToastComponentFilterMixin",
     "TitleScreenBackdropMixin",
     "GameRendererWakeFadeMixin",
@@ -126,7 +125,6 @@
     "ImmediatelyFastHudBatchingMixin",
     "JustTrialSpawnersModelWrapMixin",
     "SubtleEffectsBiomeLookupMixin",
-    "XaeroMapWriteBudgetMixin",
     "LevelRenderStateMixin",
     "SpeciesHangerBoneLookupMixin",
     "DiegesisStationCullMixin",
