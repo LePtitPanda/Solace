@@ -316,6 +316,7 @@ public final class NpcRegistry extends SavedData {
         } else if (fresh instanceof Mob mob) {
             mob.setPersistenceRequired();
         }
+        com.solace.quests.hooks.RescueHooks.freed(captive, fresh);
         captive.discard();
         return fresh;
     }

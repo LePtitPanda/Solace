@@ -184,7 +184,7 @@ public final class QuestParser {
                     + "one_objective, all_objectives or n_objectives");
         }
 
-        Quest quest = new Quest(id, chapter, title, description, icon(in), x, y, atLeast, List.copyOf(requires),
+        Quest quest = new Quest(id, chapter, title, description, in.text("summary", false), icon(in), x, y, atLeast, List.copyOf(requires),
                 in.bool("optional", false), in.bool("hidden_until_unlocked", false), hiddenDeps, hiddenObjectives,
                 in.bool("auto_start", false),
                 repeatable, cooldown, in.bool("auto_claim", false), in.integer("time_limit_seconds", 0, 0),

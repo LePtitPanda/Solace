@@ -54,7 +54,14 @@ public class Guildmaster extends AbstractVillager {
         goalSelector.addGoal(1, new AvoidEntityGoal<>(this, AbstractIllager.class, 12.0F, 0.5, 0.5));
         goalSelector.addGoal(1, new PanicGoal(this, 0.5));
         goalSelector.addGoal(2, new OpenDoorGoal(this, true));
-        goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.35));
+        goalSelector.addGoal(3, new GoHomeGoal());
+        goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.35) {
+            @Override
+            protected net.minecraft.world.phys.Vec3 getPosition() {
+                net.minecraft.world.phys.Vec3 spot = super.getPosition();
+                return spot != null && indoors(net.minecraft.core.BlockPos.containing(spot)) ? spot : null;
+            }
+        });
         goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 8.0F));
         goalSelector.addGoal(6, new RandomLookAroundGoal(this));
     }
@@ -66,6 +73,50 @@ public class Guildmaster extends AbstractVillager {
 
     /** Where it was placed (the guild hall, near its bed); it comes back there after dying. */
     private net.minecraft.core.BlockPos home;
+
+    public net.minecraft.core.BlockPos home() {
+        return home;
+    }
+
+    /** Under the guild house's roof: near where it was placed, with no sky above. */
+    private boolean indoors(net.minecraft.core.BlockPos pos) {
+        return home == null || pos.closerThan(home, HOUSE_RADIUS) && Math.abs(pos.getY() - home.getY()) <= 2 && !level().canSeeSky(pos);
+    }
+
+    private static final int HOUSE_RADIUS = 8;
+
+    /** Chased or pushed out: walks back in, and after half a minute without getting there is simply home again. */
+    private class GoHomeGoal extends net.minecraft.world.entity.ai.goal.Goal {
+        private int since;
+
+        private GoHomeGoal() {
+            setFlags(java.util.EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            return !indoors(blockPosition());
+        }
+
+        @Override
+        public void start() {
+            since = tickCount;
+        }
+
+        @Override
+        public void stop() {
+            getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            if (tickCount - since > 600) {
+                moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, getYRot(), 0);
+            } else if (getNavigation().isDone()) {
+                getNavigation().moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 0.5);
+            }
+        }
+    }
 
     @Override
     public void tick() {

@@ -441,7 +441,7 @@ public class QuestBookScreen extends Screen {
         }
         if (!quest.story().isEmpty()) {
             lines.add(null);
-            wrap(lines, Component.literal("Story so far"), MUTED, 0, width, null);
+            wrap(lines, Component.literal("Story"), MUTED, 0, width, null);
             for (Component story : quest.story()) {
                 wrap(lines, story.copy().withStyle(ChatFormatting.ITALIC), 0xFFAAAAAA, 4, width, null);
             }

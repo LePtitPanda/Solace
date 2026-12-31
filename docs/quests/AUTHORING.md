@@ -72,6 +72,7 @@ Any text field takes vanilla text-component JSON: `"Plain words"`,
 | `chapter` | required | Chapter id. Must exist. |
 | `title` | required | Text. |
 | `description` | none | Text. |
+| `summary` | none | Text. Takes the place of `description` in the book once the quest is finished. |
 | `icon` | none | Shown on the quest's node in the book. |
 | `position` | 0,0 | `{"x": n, "y": n}` grid cell in the chapter's graph. |
 | `requires.quests` | none | Quest ids that must have been completed. Drawn as lines in the book. |
@@ -105,8 +106,8 @@ Any text field takes vanilla text-component JSON: `"Plain words"`,
   ] }
 ```
 
-- `id` is required and unique in the quest. `story` is kept in the book's "Story so far" (nothing is
-  sent to chat).
+- `id` is required and unique in the quest. `story` is shown in the book while the
+  phase is running (nothing is sent to chat).
 - `on_enter`: effects run when the phase begins.
 - `transitions` are checked in order; the first whose `when` is true wins. `to` is a phase id,
   `@complete` or `@fail`. `label` is recorded in the player's quest history. `actions` (effects)

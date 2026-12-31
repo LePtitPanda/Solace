@@ -47,7 +47,7 @@ Replace `@s` with your name where a command wants a player.
 |---|----|--------|
 | C1 | Press `J` | The quest book in Solace colours. Left: "The Village" and "The Wardens" (hidden until First Steps was completed in B7), each with a done/total count. Middle: quest nodes with icons and lines from First Steps to the quests that need it. |
 | C2 | Drag the background, scroll the wheel | The graph pans and zooms. |
-| C3 | Click a node | A details panel on the right: title, status, description, objectives with counts, rewards, story so far. |
+| C3 | Click a node | A details panel on the right: title, status, description, objectives with counts, rewards, and the current phase's story (once finished: the summary, no story). |
 | C4 | Select First Steps (rewards ready), click "Claim rewards" | 3 levels, 6 bread; rewards show `[x]`; the node dims. |
 | C5 | Start `astralis:village/landmark` by command, open the book, select it | "In progress" with a countdown, buttons "Untrack" and "Abandon". Holding "Abandon" until it fills removes the quest. |
 | C7 | Close the book with an active tracked quest | A tracker on the right edge: quest title, objectives with `n/N`. Hidden with F1. |

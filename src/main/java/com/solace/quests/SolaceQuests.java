@@ -71,6 +71,7 @@ public final class SolaceQuests {
         MinecraftForge.EVENT_BUS.register(SolaceQuests.class);
         MinecraftForge.EVENT_BUS.register(VillageDefenders.class);
         com.solace.quests.hooks.CustomObjectiveHooks.register();
+        com.solace.quests.hooks.RescueHooks.register();
     }
 
     @SubscribeEvent
@@ -207,6 +208,7 @@ public final class SolaceQuests {
                 outcome = fresh != null ? fresh : outcome;
             }
             NpcRegistry.get(event.getEntity().getServer()).converted(event.getEntity(), outcome);
+            com.solace.quests.hooks.RescueHooks.freed(event.getEntity(), outcome);
         }
     }
 
@@ -236,6 +238,13 @@ public final class SolaceQuests {
         }
         Locks.BlockLock lock = BlockLocks.locked(player, event.getLevel().getBlockState(event.getPos()));
         if (lock != null) {
+            // A locked block can still have something to say (the Cook's sack at the closed Order Board).
+            if (event.getHand() == InteractionHand.MAIN_HAND && !player.isShiftKeyDown()
+                    && DialogueManager.interactBlock(player, event.getLevel().getBlockState(event.getPos()))) {
+                event.setCanceled(true);
+                event.setCancellationResult(InteractionResult.SUCCESS);
+                return;
+            }
             event.setUseBlock(Event.Result.DENY);
             if (lock.message() != null && event.getHand() == InteractionHand.MAIN_HAND) {
                 player.displayClientMessage(lock.message(), true);

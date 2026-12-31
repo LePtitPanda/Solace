@@ -48,6 +48,7 @@ public class Solace {
         SolaceItems.ITEMS.register(FMLJavaModLoadingContext.get().getModEventBus());
         com.solace.registry.SolaceEffects.EFFECTS.register(FMLJavaModLoadingContext.get().getModEventBus());
         com.solace.registry.SolaceEntities.ENTITY_TYPES.register(FMLJavaModLoadingContext.get().getModEventBus());
+        com.solace.registry.SolaceEntities.VILLAGER_TYPES.register(FMLJavaModLoadingContext.get().getModEventBus());
         com.solace.compat.terrainslabs.TerrainSlabsCompat.register(FMLJavaModLoadingContext.get().getModEventBus());
         LootEditorNetwork.register();
         com.solace.quests.SolaceQuests.init();

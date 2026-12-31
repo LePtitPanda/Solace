@@ -1,9 +1,11 @@
 package com.solace.world;
 
 import com.solace.Solace;
+import com.solace.quests.npc.NpcRegistry;
 import com.solace.entity.Guildmaster;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.Optional;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -12,8 +14,10 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -21,8 +25,8 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * Bellhaven's villagers come from the village structures tagged {@value #TAG} (tools/village/build.js). Each one
- * claims the nearest free bed once, before vanilla AI gets a say, and keeps it as home. The Guildmaster claims
- * the bed beside it so no villager takes it. Beds whose chunks are not generated yet are retried later.
+ * claims the nearest free bed once, before vanilla AI gets a say, and keeps it as home. The bed beside the
+ * Guildmaster is never a villager's. Beds whose chunks are not generated yet are retried later.
  */
 @Mod.EventBusSubscriber(modid = Solace.MOD_ID)
 public final class VillageBeds {
@@ -30,8 +34,10 @@ public final class VillageBeds {
     private static final String GUILDMASTER_BED = "solace_bed_claimed";
     private static final int VILLAGER_RADIUS = 64;
     private static final int GUILDMASTER_RADIUS = 4;
+    private static final int HOME_RADIUS = 96;
     private static final int SWEEP_RADIUS = 160;
     private static final String BED = "solace_bed";
+    private static final Set<Guildmaster> GUILDMASTERS = Collections.newSetFromMap(new WeakHashMap<>());
     private static final Set<Entity> PENDING = Collections.newSetFromMap(new WeakHashMap<>());
 
     private VillageBeds() {
@@ -43,17 +49,62 @@ public final class VillageBeds {
         if (event.getLevel().isClientSide()) {
             return;
         }
-        if ((entity instanceof Villager && entity.getTags().contains(TAG))
-                || (entity instanceof Guildmaster && !entity.getPersistentData().getBoolean(GUILDMASTER_BED))) {
+        if (entity instanceof Guildmaster guildmaster) {
+            GUILDMASTERS.add(guildmaster);
+        } else if (entity instanceof Villager && entity.getTags().contains(TAG)) {
             PENDING.add(entity);
         }
+    }
+
+    /** Someone who comes to live in Bellhaven: the free bed nearest to {@code near} becomes home. */
+    public static void settle(Villager villager, BlockPos near) {
+        if (villager.level() instanceof ServerLevel level && !home(level, villager, near, HOME_RADIUS)
+                && !swap(level, villager, near)) {
+            villager.addTag(TAG);
+            PENDING.add(villager);
+        }
+    }
+
+    /** Every bed is taken: someone the story doesn't know gives theirs up, a nitwit first, and looks for another. */
+    private static boolean swap(ServerLevel level, Villager villager, BlockPos near) {
+        Villager host = level.getEntitiesOfClass(Villager.class, new net.minecraft.world.phys.AABB(near).inflate(HOME_RADIUS),
+                        other -> other != villager && other.isAlive() && NpcRegistry.identity(other) == null
+                                && other.getBrain().getMemory(MemoryModuleType.HOME).filter(bed -> bed.dimension() == level.dimension()).isPresent())
+                .stream().min(Comparator.<Villager>comparingInt(other -> other.getVillagerData().getProfession() == VillagerProfession.NITWIT ? 0 : 1)
+                        .thenComparingDouble(other -> other.getBrain().getMemory(MemoryModuleType.HOME).get().pos().distSqr(near))).orElse(null);
+        if (host == null) {
+            return false;
+        }
+        GlobalPos bed = host.getBrain().getMemory(MemoryModuleType.HOME).get();
+        evict(host);
+        villager.getBrain().setMemory(MemoryModuleType.HOME, bed);
+        villager.getPersistentData().putLong(BED, bed.pos().asLong());
+        return true;
+    }
+
+    /** Forgets the bed without releasing it: it stays taken, for someone else. */
+    private static void evict(Villager villager) {
+        villager.getBrain().eraseMemory(MemoryModuleType.HOME);
+        villager.getPersistentData().remove(BED);
+        if (villager.isSleeping()) {
+            villager.stopSleeping();
+        }
+        PENDING.add(villager);
     }
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         // Every 5 s: claiming reads POI sections, and the village's far chunks may not exist yet anyway.
-        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 100 != 0 || PENDING.isEmpty()) {
+        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() % 100 != 0) {
             return;
+        }
+        // Before any villager looks for a bed.
+        for (Guildmaster guildmaster : new ArrayList<>(GUILDMASTERS)) {
+            if (guildmaster.isRemoved() || !(guildmaster.level() instanceof ServerLevel level)) {
+                GUILDMASTERS.remove(guildmaster);
+            } else {
+                reserve(level, guildmaster);
+            }
         }
         // Every minute: any Bellhaven villager without a bed (a child, a respawn, one whose bed was lost) takes a free one.
         if (event.getServer().getTickCount() % 1200 == 0) {
@@ -67,23 +118,44 @@ public final class VillageBeds {
     }
 
     private static boolean claim(ServerLevel level, Entity entity) {
-        if (entity instanceof Villager villager) {
-            if (villager.getBrain().getMemory(MemoryModuleType.HOME).isEmpty()) {
-                Optional<BlockPos> bed = take(level, villager.blockPosition(), VILLAGER_RADIUS);
-                if (bed.isEmpty()) {
-                    return false;
-                }
-                villager.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), bed.get()));
-                villager.getPersistentData().putLong(BED, bed.get().asLong());
-            }
-            villager.removeTag(TAG);
-            return true;
-        }
-        if (take(level, entity.blockPosition(), GUILDMASTER_RADIUS).isEmpty()) {
+        if (entity instanceof Villager villager && !home(level, villager, villager.blockPosition(), VILLAGER_RADIUS)) {
             return false;
         }
-        entity.getPersistentData().putBoolean(GUILDMASTER_BED, true);
+        entity.removeTag(TAG);
         return true;
+    }
+
+    private static boolean home(ServerLevel level, Villager villager, BlockPos near, int radius) {
+        if (villager.getBrain().getMemory(MemoryModuleType.HOME).isEmpty()) {
+            Optional<BlockPos> bed = take(level, near, radius);
+            if (bed.isEmpty()) {
+                return false;
+            }
+            villager.getBrain().setMemory(MemoryModuleType.HOME, GlobalPos.of(level.dimension(), bed.get()));
+            villager.getPersistentData().putLong(BED, bed.get().asLong());
+        }
+        return true;
+    }
+
+    /** The bed in the guild house is the Guildmaster's: kept taken, and whoever got to it first has to find another. */
+    private static void reserve(ServerLevel level, Guildmaster guildmaster) {
+        if (guildmaster.home() == null) {
+            return;
+        }
+        var poi = level.getPoiManager();
+        if (!guildmaster.getPersistentData().contains(GUILDMASTER_BED + "_at")) {
+            poi.findClosest(type -> type.is(PoiTypes.HOME), guildmaster.home(), GUILDMASTER_RADIUS, PoiManager.Occupancy.ANY)
+                    .ifPresent(pos -> guildmaster.getPersistentData().putLong(GUILDMASTER_BED + "_at", pos.asLong()));
+            if (!guildmaster.getPersistentData().contains(GUILDMASTER_BED + "_at")) {
+                return; // that chunk isn't there yet
+            }
+        }
+        BlockPos bed = BlockPos.of(guildmaster.getPersistentData().getLong(GUILDMASTER_BED + "_at"));
+        for (Villager villager : level.getEntitiesOfClass(Villager.class, new net.minecraft.world.phys.AABB(bed).inflate(SWEEP_RADIUS),
+                found -> found.getBrain().getMemory(MemoryModuleType.HOME).filter(pos -> pos.pos().equals(bed)).isPresent())) {
+            evict(villager);
+        }
+        poi.take(type -> type.is(PoiTypes.HOME), (type, pos) -> pos.equals(bed), bed, 1);
     }
 
     private static void sweep(ServerLevel level) {

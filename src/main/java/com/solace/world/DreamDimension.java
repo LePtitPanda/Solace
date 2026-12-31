@@ -4,6 +4,7 @@ import com.solace.Solace;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -18,6 +19,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -118,27 +123,25 @@ public final class DreamDimension {
         }
     }
 
+    /** A dome over the dream's middle: 5 blocks high at the centre, down to the floor 8 blocks out. */
+    private static final BlockPos HOME = new BlockPos(0, -5, 0);
+    private static final int HOME_RADIUS = 10;
+
     /**
-     * Entities tagged {@code dream_anchor} stay near where they appeared: a gentle pull back when they drift more
-     * than 5 blocks sideways or 3 blocks up (allays otherwise wander off and climb).
+     * Mobs tagged {@code dream_anchor} live around the middle of the dream. They only pick places to fly to inside the
+     * dome; one that left it (following a player) turns round and flies back by itself. Nothing pushes them.
      */
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level) || !isDream(level)
                 || level.getGameTime() % 5 != 0) return;
-        for (net.minecraft.world.entity.Entity entity : level.getAllEntities()) {
-            if (!entity.getTags().contains("dream_anchor")) continue;
-            net.minecraft.nbt.CompoundTag data = entity.getPersistentData();
-            if (!data.contains("solace_anchor_x")) {
-                data.putDouble("solace_anchor_x", entity.getX());
-                data.putDouble("solace_anchor_y", entity.getY());
-                data.putDouble("solace_anchor_z", entity.getZ());
-            }
-            net.minecraft.world.phys.Vec3 anchor = new net.minecraft.world.phys.Vec3(data.getDouble("solace_anchor_x"), data.getDouble("solace_anchor_y"), data.getDouble("solace_anchor_z"));
-            net.minecraft.world.phys.Vec3 off = anchor.subtract(entity.position());
-            if (off.x * off.x + off.z * off.z > 25 || off.y < -3 || off.y > 1.5) {
-                entity.setDeltaMovement(off.normalize().scale(0.15));
-                entity.hurtMarked = true;
+        for (Entity entity : level.getAllEntities()) {
+            if (!(entity instanceof Mob mob) || !mob.getTags().contains("dream_anchor")) continue;
+            mob.restrictTo(HOME, HOME_RADIUS); // not saved with the mob
+            if (mob.isWithinRestriction()) continue;
+            WalkTarget target = mob.getBrain().getMemory(MemoryModuleType.WALK_TARGET).orElse(null);
+            if (target == null || !mob.isWithinRestriction(target.getTarget().currentBlockPosition())) {
+                mob.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(new BlockPos(0, 3, 0), 1.0F, 3));
             }
         }
     }

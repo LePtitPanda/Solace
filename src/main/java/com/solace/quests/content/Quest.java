@@ -13,7 +13,7 @@ import java.util.Set;
  * {@code hiddenObjectives}: how many must be done before the player sees the quest (0 = no rule,
  * Integer.MAX_VALUE = all).
  */
-public record Quest(ResourceLocation id, ResourceLocation chapter, Component title, Component description,
+public record Quest(ResourceLocation id, ResourceLocation chapter, Component title, Component description, Component summary,
                     String icon, int x, int y, int requiresAtLeast, List<ResourceLocation> requires,
                     boolean optional, boolean hidden, int hiddenDeps, int hiddenObjectives,
                     boolean autoStart, boolean repeatable, int cooldownSeconds,

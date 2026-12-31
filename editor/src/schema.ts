@@ -264,6 +264,7 @@ export const CHAPTER: Field[] = [
 export const QUEST: Field[] = [
   f('title', 'Title', 'text', { required: true }),
   f('description', 'Description', 'long'),
+  f('summary', 'Summary', 'long', { help: 'Takes the place of the description once the quest is finished.' }),
   f('chapter', 'Chapter', 'ref', { ref: 'chapters', required: true }),
   f('icon', 'Icon', 'icon'),
   f('optional', 'Optional', 'bool'),
@@ -278,7 +279,7 @@ export const QUEST: Field[] = [
 
 export const PHASE: Field[] = [
   f('id', 'Phase id', 'string', { required: true }),
-  f('story', 'Story text', 'long', { help: 'Shown when the phase begins and kept in the journal.' }),
+  f('story', 'Story text', 'long', { help: 'Shown in the quest book while this phase is running.' }),
 ];
 
 export const TRANSITION: Field[] = [

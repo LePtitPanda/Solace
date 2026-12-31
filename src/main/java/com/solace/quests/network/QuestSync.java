@@ -36,7 +36,6 @@ import net.minecraftforge.registries.ForgeRegistries;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -206,18 +205,10 @@ public final class QuestSync {
                 }
             }
         }
-        // Story so far: the text of every phase on the path the player actually took.
-        List<Component> story = new ArrayList<>();
-        if (state != null) {
-            Set<String> visited = new LinkedHashSet<>();
-            state.history.forEach(entry -> visited.add(entry.phase()));
-            for (String phaseId : visited) {
-                Phase taken = quest.phase(phaseId);
-                if (taken != null && taken.story() != null) {
-                    story.add(taken.story());
-                }
-            }
-        }
+        // Running: the current phase's text only. Finished: the summary takes the description's place.
+        List<Component> story = active && phase != null && phase.story() != null ? List.of(phase.story()) : List.of();
+        boolean finished = status == QuestLogic.View.CLAIMABLE || status == QuestLogic.View.COMPLETED;
+        Component description = finished && quest.summary() != null ? quest.summary() : text(quest.description());
         List<RewardView> rewards = new ArrayList<>();
         for (Reward reward : quest.rewards()) {
             Component text = reward.text() != null ? reward.text() : describe(ctx.content(), reward);
@@ -228,7 +219,7 @@ public final class QuestSync {
         }
         int secondsLeft = active && quest.timeLimitSeconds() > 0
                 ? (int) Math.max(0, (state.startedAt + quest.timeLimitSeconds() * 20L - ctx.gameTime()) / 20) : -1;
-        return new QuestView(quest.id(), quest.chapter(), quest.title(), text(quest.description()), quest.icon(),
+        return new QuestView(quest.id(), quest.chapter(), quest.title(), description, quest.icon(),
                 quest.x(), quest.y(), quest.requires(), status.ordinal(), quest.optional(), story, objectives, rewards,
                 data.tracked.contains(quest.id()), quest.abandonable(), secondsLeft);
     }

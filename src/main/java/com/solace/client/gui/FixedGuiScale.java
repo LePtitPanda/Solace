@@ -4,11 +4,11 @@ import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
 
 /**
- * Solace's full-screen UIs (quest book, loading screens) are laid out for a screen 360 units high, which is
- * 1080p at GUI scale 3, and drawn at that size whatever the player's GUI scale, so they look the same for all.
+ * Solace's full-screen UIs (quest book, loading screens) are laid out for a screen 540 units high, which is
+ * 1080p at GUI scale 2, and drawn at that size whatever the player's GUI scale, so they look the same for all.
  */
 public final class FixedGuiScale {
-    private static final double LAYOUT_HEIGHT = 360;
+    private static final double LAYOUT_HEIGHT = 540;
 
     private FixedGuiScale() {
     }

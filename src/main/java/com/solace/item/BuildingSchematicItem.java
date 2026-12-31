@@ -61,6 +61,45 @@ public class BuildingSchematicItem extends Item {
                 .setMirror(Mirror.valueOf(tag.getString("Mirror"))));
     }
 
+    /** Where a building went up: turns positions in its schematic into positions in the world. */
+    public record Site(BlockPos anchor, Rotation rotation, Mirror mirror) {
+        public BlockPos at(int x, int y, int z) {
+            return net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.calculateRelativePosition(
+                    new StructurePlaceSettings().setRotation(rotation).setMirror(mirror), new BlockPos(x, y, z)).offset(anchor);
+        }
+
+        @Override
+        public String toString() {
+            return anchor.getX() + " " + anchor.getY() + " " + anchor.getZ() + " " + rotation.name() + " " + mirror.name();
+        }
+
+        /** The reverse of toString; null for null. */
+        public static Site parse(String saved) {
+            if (saved == null) {
+                return null;
+            }
+            String[] parts = saved.split(" ");
+            return new Site(new BlockPos(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2])),
+                    Rotation.valueOf(parts[3]), Mirror.valueOf(parts[4]));
+        }
+    }
+
+    /** Where the player finished this plan, or null. */
+    public static Site finished(Player player, ResourceLocation id) {
+        Inventory inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            List<Spot> spots = id.equals(id(stack)) ? spots(stack, player.level()) : null;
+            if (spots != null && spots.stream().allMatch(spot -> player.level().isLoaded(spot.pos())
+                    && plan(stack).fit(spot.state(), player.level().getBlockState(spot.pos())) == Fit.YES)) {
+                CompoundTag tag = stack.getTag();
+                return new Site(NbtUtils.readBlockPos(tag.getCompound("Anchor")), Rotation.valueOf(tag.getString("Rotation")),
+                        Mirror.valueOf(tag.getString("Mirror")));
+            }
+        }
+        return null;
+    }
+
     /** Most right blocks at any place the player put this plan, or -1 when none is placed and loaded. */
     public static int built(Player player, ResourceLocation id) {
         int best = -1;

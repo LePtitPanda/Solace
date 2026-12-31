@@ -246,6 +246,15 @@ public final class QuestEngine {
             progress(ctx, entry, built, true, events);
             // Read back: unmet "needs" can hold the objective open, and the plan must stay until it is done.
             if (state.progress.getOrDefault(objective.id(), 0) >= objective.count()) {
+                BuildingSchematicItem.Site site = BuildingSchematicItem.finished(player, objective.ref());
+                if (site != null) {
+                    // "building:" is what a building marker reads; "site:" also keeps which way it was turned.
+                    var size = com.solace.quests.content.BuildingSchematic.get(objective.ref()).size();
+                    net.minecraft.core.BlockPos c = site.at(size.getX() / 2, 1, size.getZ() / 2);
+                    ctx.data().positions.put("site:" + objective.ref(), site.toString());
+                    ctx.data().positions.put("building:" + objective.ref(), ctx.dimension() + " " + c.getX() + " " + c.getY() + " " + c.getZ());
+                    ctx.changed();
+                }
                 com.solace.compat.BackpackItems.clear(player,
                         stack -> objective.ref().equals(BuildingSchematicItem.id(stack)), Integer.MAX_VALUE);
             }
