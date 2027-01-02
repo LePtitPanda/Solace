@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Diet tab and panel, tiredness strip: see {@link BetterInventoryExtras}. */
+/** Food tab and panel, tiredness strip: see {@link BetterInventoryExtras}. */
 @Mixin(value = BetterInventoryScreen.class, remap = false)
 public abstract class BetterInventoryScreenMixin extends AbstractContainerScreen<BetterInventoryMenu> {
     @Shadow
@@ -49,32 +49,32 @@ public abstract class BetterInventoryScreenMixin extends AbstractContainerScreen
         return BetterInventoryExtras.tabY(sideTabs, index);
     }
 
-    /** Better Inventory's own panel opened (or JEI opened crafting): the Diet panel steps aside. */
+    /** Better Inventory's own panel opened (or JEI opened crafting): the food panel steps aside. */
     @Unique
-    private boolean solace$dietOpen() {
-        if (BetterInventoryExtras.dietOpen && menu.loadout.sidePanel != 0) {
-            BetterInventoryExtras.dietOpen = false;
+    private boolean solace$foodOpen() {
+        if (BetterInventoryExtras.foodOpen && menu.loadout.sidePanel != 0) {
+            BetterInventoryExtras.foodOpen = false;
         }
-        return BetterInventoryExtras.dietOpen;
+        return BetterInventoryExtras.foodOpen;
     }
 
     @Inject(method = "renderSideTabs", at = @At("TAIL"))
-    private void solace$dietTab(GuiGraphics graphics, int mouseX, int mouseY, CallbackInfo ci) {
-        if (!BetterInventoryExtras.diet()) {
+    private void solace$foodTab(GuiGraphics graphics, int mouseX, int mouseY, CallbackInfo ci) {
+        if (!BetterInventoryExtras.food()) {
             return;
         }
-        int x = leftPos + 282, y = topPos + BetterInventoryExtras.dietTabY(sideTabs);
-        boolean open = solace$dietOpen();
+        int x = leftPos + 282, y = topPos + BetterInventoryExtras.foodTabY(sideTabs);
+        boolean open = solace$foodOpen();
         sheet(graphics, x, y, 28, open ? 25 : 0, 24, 24); // selected tab: one row down on the sheet
-        BetterInventoryExtras.dietIcon(graphics, x, y, open, BetterInventoryExtras.over(x, y, 24, 24, mouseX, mouseY));
+        BetterInventoryExtras.foodIcon(graphics, x, y, open, BetterInventoryExtras.over(x, y, 24, 24, mouseX, mouseY));
     }
 
     @Inject(method = "renderPanel", at = @At("TAIL"))
     private void solace$panels(GuiGraphics graphics, int mouseX, int mouseY, CallbackInfo ci) {
         solace$tooltip = null;
-        if (BetterInventoryExtras.diet() && solace$dietOpen()) {
+        if (BetterInventoryExtras.food() && solace$foodOpen()) {
             charPanel(graphics, leftPos, topPos + 37);
-            solace$tooltip = BetterInventoryExtras.dietPanel(graphics, leftPos, topPos + 37, mouseX, mouseY);
+            solace$tooltip = BetterInventoryExtras.foodPanel(graphics, leftPos, topPos + 37, mouseX, mouseY);
         }
         if (BetterInventoryExtras.tiredness()) {
             // Just above the left panel; above the effect icons when those are shown.
@@ -90,9 +90,9 @@ public abstract class BetterInventoryScreenMixin extends AbstractContainerScreen
     @Inject(method = "m_88315_", at = @At("TAIL")) // render; Better Inventory ships with runtime (SRG) names
     private void solace$tooltips(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
         if (menu.getCarried().isEmpty()) {
-            if (BetterInventoryExtras.diet() && BetterInventoryExtras.over(leftPos + 282,
-                    topPos + BetterInventoryExtras.dietTabY(sideTabs), 24, 24, mouseX, mouseY)) {
-                graphics.renderTooltip(font, Component.translatable("gui.diet.title"), mouseX, mouseY);
+            if (BetterInventoryExtras.food() && BetterInventoryExtras.over(leftPos + 282,
+                    topPos + BetterInventoryExtras.foodTabY(sideTabs), 24, 24, mouseX, mouseY)) {
+                graphics.renderTooltip(font, Component.translatable("gui.solace.food"), mouseX, mouseY);
             } else if (solace$tooltip != null) {
                 graphics.renderTooltip(font, solace$tooltip, mouseX, mouseY);
             }
@@ -100,13 +100,13 @@ public abstract class BetterInventoryScreenMixin extends AbstractContainerScreen
     }
 
     @Inject(method = "m_6375_", at = @At("HEAD"), cancellable = true) // mouseClicked
-    private void solace$dietClick(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
-        if (button != 0 || !BetterInventoryExtras.diet() || !BetterInventoryExtras.over(leftPos + 282,
-                topPos + BetterInventoryExtras.dietTabY(sideTabs), 24, 24, mouseX, mouseY)) {
+    private void solace$foodClick(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
+        if (button != 0 || !BetterInventoryExtras.food() || !BetterInventoryExtras.over(leftPos + 282,
+                topPos + BetterInventoryExtras.foodTabY(sideTabs), 24, 24, mouseX, mouseY)) {
             return;
         }
-        BetterInventoryExtras.dietOpen = !solace$dietOpen();
-        if (BetterInventoryExtras.dietOpen && menu.loadout.sidePanel != 0) {
+        BetterInventoryExtras.foodOpen = !solace$foodOpen();
+        if (BetterInventoryExtras.foodOpen && menu.loadout.sidePanel != 0) {
             menu.loadout.sidePanel = 0;
             Net.sendToServer(new BetterInventoryPayloads.SetSidePanel(0));
         }

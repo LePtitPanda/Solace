@@ -136,7 +136,8 @@ dependencies {
     }
     // Solace Quests optional integrations
     compileOnly files('../mods/betterinventory-forge-1.20.1-2.3.0.jar')
-    compileOnly files('../mods/diet-forge-2.1.1+1.20.1.jar')
+    compileOnly files('../mods/solcheesecake-forge-1.20.1-0.1.0.jar')
+    compileOnly files('../mods/cloth-config-11.1.136-forge.jar') // Solcheesecake's config types
     compileOnly files('../mods/sleeprework-FORGE-1.20.1-1.1.0.jar')
     compileOnly files('../mods/combatroll-forge-1.3.3+1.20.1.jar')
     compileOnly files('../mods/embersatlas-forge-1.20.1-1.2.1.jar')

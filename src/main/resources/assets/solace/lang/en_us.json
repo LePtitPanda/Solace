@@ -1,4 +1,6 @@
 {
+  "gui.solace.food": "Food and Bonuses",
+  "gui.solace.food.empty": "Nothing eaten",
   "solace.jade.cauldron.complete": "Completed: %s",
   "solace.jade.cauldron.base": "  - Base: %s",
   "solace.jade.cauldron.base_missing": "  - Missing Base",
