@@ -1,7 +1,7 @@
 package com.solace.mixin;
 
 import com.solace.compat.betterinventory.BetterInventoryExtras;
-import dev.fallingcloud.betterinventory.BetterInventoryConfig;
+import dev.fallingcloud.betterinventory.BetterInventoryLayout;
 import dev.fallingcloud.betterinventory.client.UiSounds;
 import dev.fallingcloud.betterinventory.client.screen.BetterInventoryScreen;
 import dev.fallingcloud.betterinventory.menu.BetterInventoryMenu;
@@ -73,14 +73,12 @@ public abstract class BetterInventoryScreenMixin extends AbstractContainerScreen
     private void solace$panels(GuiGraphics graphics, int mouseX, int mouseY, CallbackInfo ci) {
         solace$tooltip = null;
         if (BetterInventoryExtras.food() && solace$foodOpen()) {
-            charPanel(graphics, leftPos, topPos + 37);
-            solace$tooltip = BetterInventoryExtras.foodPanel(graphics, leftPos, topPos + 37, mouseX, mouseY);
+            charPanel(graphics, leftPos, topPos + BetterInventoryLayout.CHAR_Y);
+            solace$tooltip = BetterInventoryExtras.foodPanel(graphics, leftPos, topPos + BetterInventoryLayout.CHAR_Y, mouseX, mouseY);
         }
         if (BetterInventoryExtras.tiredness()) {
-            // Just above the left panel; above the effect icons when those are shown.
-            boolean effects = BetterInventoryConfig.SHOW_EFFECTS.get() && minecraft != null && minecraft.player != null
-                    && !minecraft.player.getActiveEffects().isEmpty();
-            Component tip = BetterInventoryExtras.tirednessStrip(graphics, leftPos, topPos + (effects ? -6 : 24), mouseX, mouseY);
+            // Just above the left panel; the effect icons are below it.
+            Component tip = BetterInventoryExtras.tirednessStrip(graphics, leftPos, topPos + BetterInventoryLayout.CHAR_Y - 13, mouseX, mouseY);
             if (tip != null) {
                 solace$tooltip = tip;
             }
